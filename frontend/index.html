@@ -1041,6 +1041,67 @@
       .match-board { gap: 6px; }
     }
 
+    /* ========== 横屏矮视口：测验/复习题卡左右两栏 + 全局瘦身 ========== */
+    @media (orientation: landscape) {
+      /* 顶栏/底栏瘦身，给题卡腾出高度 */
+      .topbar { padding: 7px 16px; }
+      .topbar h1 { font-size: 16px; }
+      .topbar-right { font-size: 12px; }
+      .nav-back-btn { top: 50px !important; }
+      .bottom-nav { min-height: 46px; }
+      .nav-item { padding: 6px 0; font-size: 11px; }
+      .nav-item-icon { font-size: 18px; margin-bottom: 2px; }
+      .view.active { padding-bottom: 60px; }
+      .container { padding-bottom: 56px; }
+
+      /* 年级测验标签栏：横屏改单行横向滚动，避免三行占满高度 */
+      #view-quiz > .tab-bar {
+        display: flex !important;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        margin-bottom: 8px !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      #view-quiz > .tab-bar .btn {
+        flex: 0 0 auto;
+        min-height: 34px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+
+      /* 题卡两栏：左=题干/单词/听发音，右=选项；反馈与下一题整行 */
+      .quiz-card {
+        display: grid !important;
+        grid-template-columns: minmax(0, 40%) minmax(0, 60%);
+        column-gap: 18px;
+        row-gap: 6px;
+        align-items: center;
+        padding: 14px 18px !important;
+        margin-top: 8px !important;
+        text-align: left;
+      }
+      .quiz-card > .quiz-prompt { grid-column: 1; grid-row: 1; margin-bottom: 0 !important; font-size: 14px; }
+      .quiz-card > .quiz-word { grid-column: 1; grid-row: 2; margin-bottom: 0 !important; font-size: 32px; line-height: 1.15; }
+      .quiz-card > div:nth-child(3) { grid-column: 1; grid-row: 3; margin-bottom: 0 !important; }
+      .quiz-card > div:nth-child(4) { grid-column: 2; grid-row: 1 / 4; margin-top: 0 !important; gap: 8px !important; }
+      .quiz-card > div:nth-child(5) { grid-column: 1 / -1; margin-top: 0 !important; padding: 8px !important; }
+      .quiz-card > button:nth-child(6) { grid-column: 1 / -1; margin-top: 0 !important; }
+
+      /* 选项按钮横屏压缩（内联 padding/font-size 需 !important 覆盖） */
+      .quiz-card > div:nth-child(4) > button {
+        padding: 9px 12px !important;
+        font-size: 14px !important;
+        min-height: 38px;
+      }
+      .quiz-card .speak-btn { padding: 6px 10px !important; font-size: 14px !important; margin-bottom: 0 !important; }
+      .quiz-card > div:nth-child(4) > button > span:first-child { width: 24px !important; height: 24px !important; line-height: 24px !important; margin-right: 8px !important; }
+
+      /* 上一题/跳过行贴近题卡 */
+      #view-quiz > div:nth-last-child(2), #view-ket-quiz > div:nth-last-child(2) { margin-top: 8px !important; }
+      #quiz-hint, #ket-quiz-hint { margin-top: 6px !important; }
+    }
+
   </style>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#6c63ff">
