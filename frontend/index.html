@@ -13682,24 +13682,24 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       }
       if (!session) {
         panel.innerHTML =
-          '<div style="font-size:12px;color:#888;margin-bottom:8px;line-height:1.5">登录后自动在设备间同步积分、头像和学习进度，无需手动操作。</div>' +
-          '<div style="display:flex;gap:8px;margin-bottom:8px">' +
+          '<div style="font-size:12px;color:#888;margin-bottom:10px;line-height:1.5">登录后自动在设备间同步积分、头像和学习进度，无需手动操作。</div>' +
+          '<div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">' +
           '<input id="cloud-phone" type="tel" maxlength="11" placeholder="家长手机号" ' +
-          'style="flex:1;min-width:0;padding:9px 10px;border:1px solid #d0d8ff;border-radius:8px;font-size:14px">' +
-          '<button class="btn btn-secondary" onclick="CloudSync.sendCode(document.getElementById(\'cloud-phone\').value)" ' +
-          'style="background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff;white-space:nowrap">获取验证码</button></div>' +
-          '<div id="cloud-code-box" style="display:flex;gap:8px">' +
+          'style="flex:1;min-width:0;height:42px;padding:0 12px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;font-size:14px;background:#fff">' +
+          '<button type="button" onclick="CloudSync.sendCode(document.getElementById(\'cloud-phone\').value)" ' +
+          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;background:#f0f4ff;color:#6c63ff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">获取验证码</button></div>' +
+          '<div id="cloud-code-box" style="display:flex;gap:8px;align-items:center">' +
           '<input id="cloud-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" ' +
-          'style="flex:1;min-width:0;padding:9px 10px;border:1px solid #d0d8ff;border-radius:8px;font-size:14px">' +
-          '<button class="btn btn-primary" onclick="CloudSync.login(document.getElementById(\'cloud-phone\').value,document.getElementById(\'cloud-code\').value)" ' +
-          'style="background:#6c63ff;border:none;color:#fff;white-space:nowrap;width:auto;flex:0 0 auto">登录</button></div>';
+          'style="flex:1;min-width:0;height:42px;padding:0 12px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;font-size:14px;background:#fff">' +
+          '<button type="button" onclick="CloudSync.login(document.getElementById(\'cloud-phone\').value,document.getElementById(\'cloud-code\').value)" ' +
+          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">登录</button></div>';
         return;
       }
       panel.innerHTML =
         '<div style="font-size:13px;color:#333;margin-bottom:6px">✓ 已登录：' + maskPhone(whoText()) + '</div>' +
         '<div id="cloud-sync-status" style="font-size:12px;color:#52c41a;margin-bottom:8px"></div>' +
         '<div style="font-size:12px;color:#999;line-height:1.6;margin-bottom:12px">学习数据发生变化时会自动保存，换设备登录后自动恢复，无需手动上传或下载。</div>' +
-        '<button class="btn btn-secondary" onclick="CloudSync.logout()" style="background:#f7f7f9;border:1px solid #e0e0e6;color:#888">退出登录</button>';
+        '<button type="button" onclick="CloudSync.logout()" style="height:42px;padding:0 16px;box-sizing:border-box;border:1px solid #e0e0e6;border-radius:10px;background:#f7f7f9;color:#888;font-size:14px;cursor:pointer">退出登录</button>';
       updateSyncStatus();
     }
 
