@@ -13470,9 +13470,12 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       publishableKey: 'wbpk_pzQ50aHYMA23knTYBxYXG7_cH3jWHSKVbHU96reC3JxHgJEDoXMTkQC'
     };
     const GLOBAL_KEYS = ['tts_engine', 'en_voice', 'zh_voice', 'speech_rate', 'big_font'];
+    const META_KEY = 'cloudsync_meta_' + USER_ID;   // 同步指纹，不在 _syncKeys 收集范围
     let cloud = null;
     let session = null;
     let pendingOtp = null;
+    let syncing = false;
+    let autoTimer = null;
 
     function sdkReady() {
       if (cloud) return true;
@@ -13506,6 +13509,23 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       });
       return n;
     }
+    // 数据指纹：按 key 排序后拼接，避免 JSONB 键序差异造成误判
+    function hashOf(obj) {
+      const keys = Object.keys(obj || {}).sort();
+      let s = '';
+      for (let i = 0; i < keys.length; i++) {
+        s += keys[i] + '=' + (obj[keys[i]] == null ? '' : String(obj[keys[i]])) + '\n';
+      }
+      let h = 0x811c9dc5;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+    }
+    function readMeta() {
+      try { return JSON.parse(localStorage.getItem(META_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function writeMeta(m) {
+      try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {}
+    }
     function calcLevel(total) {
       const T = [0, 100, 300, 700, 1500, 3000, 6000];
       let lv = 1;
@@ -13516,8 +13536,19 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       p = p || '';
       return p.length >= 7 ? p.slice(0, 3) + '****' + p.slice(-4) : p;
     }
-    function errMsg(e) {
-      return (e && e.message) ? e.message : '操作失败，请重试';
+    function whoText() {
+      const u = (session && session.user) || {};
+      return u.phone || u.phoneNumber || u.phone_number ||
+             (u.user_metadata && (u.user_metadata.phone || u.user_metadata.phone_number)) ||
+             u.email || '已登录用户';
+    }
+    function updateSyncStatus() {
+      const el = document.getElementById('cloud-sync-status');
+      if (!el) return;
+      const meta = readMeta();
+      const t = meta.lastPushAt || meta.lastPullAt;
+      const time = t ? new Date(t).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : '';
+      el.textContent = '✅ 自动同步已开启' + (time ? ' · 上次同步 ' + time : '');
     }
     async function getSession() {
       if (!sdkReady()) return null;
@@ -13549,7 +13580,10 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       if (r.error) { toast(r.error.message || '登录失败'); return; }
       pendingOtp = null;
       session = r.data && r.data.user ? { user: r.data.user } : (r.data || null);
-      toast('✓ 登录成功');
+      toast('✓ 登录成功，正在同步…');
+      render();
+      await syncNow(false);
+      startAuto();
       render();
     }
 
@@ -13558,17 +13592,16 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       await cloud.auth.signOut();
       session = null;
       pendingOtp = null;
+      try { localStorage.removeItem(META_KEY); } catch (e) {}
       toast('已退出登录');
       render();
     }
 
-    async function push() {
-      const s = await getSession();
-      if (!s) { toast('请先登录'); return; }
-      const snapshot = collectLocal();
+    // 上传本机到云端（quiet=静默，自动同步用）
+    async function doPush(snapshot, quiet) {
       const now = new Date().toISOString();
       const q = await cloud.database.from('player_state').select('id, version').maybeSingle();
-      if (q.error) { toast(q.error.message); return; }
+      if (q.error) { if (!quiet) toast(q.error.message); return false; }
       let r;
       if (q.data) {
         r = await cloud.database.from('player_state')
@@ -13578,8 +13611,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         r = await cloud.database.from('player_state')
           .insert({ data: snapshot, version: 1 }).select();
       }
-      if (r.error) { toast(r.error.message); return; }
-      // 同步等级头像档案
+      if (r.error) { if (!quiet) toast(r.error.message); return false; }
       const total = (Points.getData().total) || 0;
       const prof = { xp: total, level: calcLevel(total), updated_at: now };
       const pq = await cloud.database.from('player_profile').select('id').maybeSingle();
@@ -13588,19 +13620,61 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       } else {
         await cloud.database.from('player_profile').insert(prof).select();
       }
-      toast('✓ 已上传 ' + Object.keys(snapshot).length + ' 项数据');
+      const meta = readMeta();
+      writeMeta({ hash: hashOf(snapshot), lastPushAt: now, lastPullAt: meta.lastPullAt });
+      updateSyncStatus();
+      if (!quiet) toast('✓ 已同步到云端');
+      return true;
     }
 
-    async function pull() {
-      const s = await getSession();
-      if (!s) { toast('请先登录'); return; }
-      const r = await cloud.database.from('player_state').select('data, updated_at').maybeSingle();
-      if (r.error) { toast(r.error.message); return; }
-      if (!r.data) { toast('云端还没有数据，请先上传'); return; }
-      if (!window.confirm('从云端恢复会覆盖本机现有的积分与学习进度，确定继续吗？')) return;
-      const n = applyRemote(r.data.data);
+    function doApply(cloudData, quiet) {
+      const n = applyRemote(cloudData);
       updatePointsDisplay();
-      toast('✓ 已从云端恢复 ' + n + ' 项数据');
+      const meta = readMeta();
+      writeMeta({ hash: hashOf(cloudData), lastPushAt: meta.lastPushAt, lastPullAt: new Date().toISOString() });
+      updateSyncStatus();
+      if (!quiet) toast('✓ 已从云端同步 ' + n + ' 项数据');
+    }
+
+    // 全自动同步：指纹判向，本机变化优先，避免云端旧数据覆盖新进度
+    async function syncNow(quiet) {
+      if (!session || !sdkReady() || syncing) return;
+      syncing = true;
+      try {
+        const meta = readMeta();
+        const snapshot = collectLocal();
+        const localHash = hashOf(snapshot);
+        const r = await cloud.database.from('player_state').select('data, version, updated_at').maybeSingle();
+        if (r.error) { if (!quiet) toast(r.error.message); return; }
+        if (!r.data || !r.data.data || Object.keys(r.data.data).length === 0) {
+          await doPush(snapshot, quiet);       // 云端为空：上传本机
+          return;
+        }
+        const cloudHash = hashOf(r.data.data);
+        const localChanged = meta.hash !== localHash;
+        const cloudChanged = meta.hash !== cloudHash;
+        if (!localChanged && !cloudChanged) return;   // 两边都没变
+        if (localChanged) {
+          await doPush(snapshot, quiet);       // 本机有变化：本机优先
+        } else {
+          doApply(r.data.data, quiet);         // 仅云端变化：下载
+        }
+      } finally {
+        syncing = false;
+      }
+    }
+
+    function startAuto() {
+      if (autoTimer) return;
+      autoTimer = setInterval(function () {
+        if (session && !document.hidden) syncNow(true);
+      }, 8000);
+      document.addEventListener('visibilitychange', function () {
+        if (session) syncNow(true);
+      });
+      window.addEventListener('pagehide', function () {
+        if (session) syncNow(true);
+      });
     }
 
     function render() {
@@ -13612,7 +13686,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       }
       if (!session) {
         panel.innerHTML =
-          '<div style="font-size:12px;color:#888;margin-bottom:8px;line-height:1.5">登录后可在不同设备间同步积分、头像和学习进度。</div>' +
+          '<div style="font-size:12px;color:#888;margin-bottom:8px;line-height:1.5">登录后自动在设备间同步积分、头像和学习进度，无需手动操作。</div>' +
           '<div style="display:flex;gap:8px;margin-bottom:8px">' +
           '<input id="cloud-phone" type="tel" maxlength="11" placeholder="家长手机号" ' +
           'style="flex:1;min-width:0;padding:9px 10px;border:1px solid #d0d8ff;border-radius:8px;font-size:14px">' +
@@ -13625,21 +13699,21 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
           'style="background:#6c63ff;border:none;color:#fff;white-space:nowrap">登录</button></div>';
         return;
       }
-      const u = session.user || {};
-      const who = u.phone || u.phoneNumber || u.email || '已登录用户';
       panel.innerHTML =
-        '<div style="font-size:13px;color:#333;margin-bottom:10px">✓ 已登录：' + maskPhone(who) + '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button class="btn btn-primary" onclick="CloudSync.push()" style="background:#52c41a;border:none;color:#fff">⬆️ 上传本机</button>' +
-        '<button class="btn btn-secondary" onclick="CloudSync.pull()" style="background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff">⬇️ 恢复云端</button>' +
-        '<button class="btn btn-secondary" onclick="CloudSync.logout()" style="background:#f7f7f9;border:1px solid #e0e0e6;color:#888">退出</button></div>';
+        '<div style="font-size:13px;color:#333;margin-bottom:6px">✓ 已登录：' + maskPhone(whoText()) + '</div>' +
+        '<div id="cloud-sync-status" style="font-size:12px;color:#52c41a;margin-bottom:8px"></div>' +
+        '<div style="font-size:12px;color:#999;line-height:1.6;margin-bottom:12px">学习数据发生变化时会自动保存，换设备登录后自动恢复，无需手动上传或下载。</div>' +
+        '<button class="btn btn-secondary" onclick="CloudSync.logout()" style="background:#f7f7f9;border:1px solid #e0e0e6;color:#888">退出登录</button>';
+      updateSyncStatus();
     }
 
     function bootstrap() {
-      getSession().then(function () { render(); }).catch(function () { render(); });
+      getSession().then(function () {
+        if (session) { syncNow(true); startAuto(); }
+        render();
+      }).catch(function () { render(); });
     }
     function init() {
-      // SDK 走 CDN 异步加载：轮询等待就绪，失败或超时后仍渲染降级提示
       let tries = 0;
       const timer = setInterval(function () {
         tries++;
@@ -13649,7 +13723,8 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         }
       }, 250);
     }
-    return { init: init, sendCode: sendCode, login: login, logout: logout, push: push, pull: pull, render: render };
+    return { init: init, sendCode: sendCode, login: login, logout: logout,
+             syncNow: syncNow, render: render };
   })();
   window.CloudSync = CloudSync;
   CloudSync.init();
