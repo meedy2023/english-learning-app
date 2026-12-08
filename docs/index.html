@@ -1433,11 +1433,6 @@
       <div id="cloud-sync-panel" style="padding:16px 16px 20px">正在加载云同步…</div>
     </div>
 
-    <div style="margin-top:16px;padding:14px 16px;background:#f7f8ff;border-radius:12px;font-size:12px;color:#888;line-height:1.8">
-      🔒 只需家长手机号验证码，不收集孩子姓名、学校等隐私信息。<br>
-      学习数据同时保存在本机，可随时用「备份」导出完整数据。
-    </div>
-
     <div style="margin-top:18px;text-align:center">
       <button class="btn btn-secondary" onclick="closeLogin()" style="padding:10px 28px;background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff">← 返回</button>
     </div>
@@ -13564,8 +13559,6 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       const sent = await cloud.auth.sendOtp({ phone: phone });
       if (sent.error) { toast(sent.error.message || '验证码发送失败'); return; }
       pendingOtp = { phone: phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
-      const box = document.getElementById('cloud-code-box');
-      if (box) box.style.display = 'block';
       toast('验证码已发送');
     }
 
@@ -13692,7 +13685,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
           'style="flex:1;min-width:0;padding:9px 10px;border:1px solid #d0d8ff;border-radius:8px;font-size:14px">' +
           '<button class="btn btn-secondary" onclick="CloudSync.sendCode(document.getElementById(\'cloud-phone\').value)" ' +
           'style="background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff;white-space:nowrap">获取验证码</button></div>' +
-          '<div id="cloud-code-box" style="display:none;gap:8px">' +
+          '<div id="cloud-code-box" style="display:flex;gap:8px">' +
           '<input id="cloud-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" ' +
           'style="flex:1;min-width:0;padding:9px 10px;border:1px solid #d0d8ff;border-radius:8px;font-size:14px">' +
           '<button class="btn btn-primary" onclick="CloudSync.login(document.getElementById(\'cloud-phone\').value,document.getElementById(\'cloud-code\').value)" ' +
