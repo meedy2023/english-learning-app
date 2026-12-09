@@ -5927,6 +5927,16 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
   let loginReturnView = 'home';
   let loginReturnTitle = null;
   function openLogin() {
+    // 不支持云登录的域名（如 GitHub Pages）：直接跳到云站点并自动打开登录页，
+    // 跳过中间“前往云同步入口”引导，对用户无感知。
+    if (window.CloudSync && typeof CloudSync.canLogin === 'function' && !CloudSync.canLogin()) {
+      try {
+        var home = CloudSync.home;
+        var sep = home.indexOf('?') >= 0 ? '&' : '?';
+        window.location.href = home + sep + 'autologin=1';
+      } catch (e) {}
+      return;
+    }
     if (currentView && currentView !== 'login') {
       loginReturnView = currentView;
       const _t = document.getElementById('topbar-title');
@@ -13788,10 +13798,24 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       }, 250);
     }
     return { init: init, sendCode: sendCode, login: login, logout: logout,
-             syncNow: syncNow, render: render };
+             syncNow: syncNow, render: render,
+             canLogin: cloudLoginAllowed, home: CLOUD_HOME };
   })();
   window.CloudSync = CloudSync;
   CloudSync.init();
+
+  // 从云站点入口带 ?autologin=1 跳转过来时，自动打开登录页并清理参数（对用户无感知）
+  (function autoOpenLoginFromUrl() {
+    try {
+      if (!CloudSync.canLogin()) return;
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('autologin') !== '1') return;
+      qs.delete('autologin');
+      const rest = qs.toString();
+      try { history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '')); } catch (e) {}
+      setTimeout(function () { if (typeof openLogin === 'function') openLogin(); }, 120);
+    } catch (e) {}
+  })();
 
   // 注册 Service Worker（PWA 离线支持）
   if ('serviceWorker' in navigator) {

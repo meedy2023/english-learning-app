@@ -1,7 +1,7 @@
 # 登录与云同步 Bug 修复记录 & 回归测试用例
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
-> 当前缓存版本：`english-app-v319`。
+> 当前缓存版本：`english-app-v320`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 
 ---
@@ -17,10 +17,11 @@
 
 修复策略：
 
-1. 识别不支持的发布域名，直接展示「前往 WorkBuddy 站点登录」入口，不再发起注定失败的跨域请求。
+1. 识别不支持的发布域名，不再发起注定失败的跨域请求。
 2. 云端调用统一封装：网络类错误自动重试 1 次，失败后显示中文提示，不再暴露原始英文错误。
 3. `sendOtp`、`verifyOtp`、`getSession`、`signOut` 以及数据库读写全部走统一封装。
-4. Service Worker 缓存版本递增，确保用户拿到新逻辑。
+4. **无感知跳转**：不支持云登录的域名点击头像时，自动带 `?autologin=1` 跳到 WorkBuddy 站点，落地后自动打开登录页并清理参数，用户不再看到「前往云同步入口」中间引导。
+5. Service Worker 缓存版本递增，确保用户拿到新逻辑。
 
 ---
 
@@ -42,6 +43,7 @@
 | BUG-LOGIN-012 | 云同步方向误判导致旧数据覆盖新进度 | 未比较本地/云端指纹 | 本机变化优先；仅云端变化时下载 | TC-012 |
 | BUG-LOGIN-013 | 误判手机号 Provider 未开启 | 用无效号码探测，得到黑名单业务错误 | 明确区分业务错误与 Provider 开关状态 | TC-008 |
 | BUG-LOGIN-014 | 本地 mock 测试被真实 SDK 覆盖 | CDN 脚本异步加载后覆盖 mock | 测试时拦截 CDN 或使用独立 user-data-dir | TC-015 |
+| BUG-LOGIN-015 | GitHub Pages 首次登录需多点一次「前往云同步入口」 | 非云域名只显示静态引导按钮，跳转需用户手动点击 | `openLogin()` 检测非云域名直接带 `autologin=1` 跳转，云站点落地后自动打开登录页 | TC-016、TC-017、TC-018 |
 
 ---
 
@@ -52,7 +54,7 @@
 | 用例 ID | 场景 | 前置条件 | 操作步骤 | 预期结果 | 优先级 |
 |---|---|---|---|---|---|
 | TC-001 | WorkBuddy 站点验证码发送成功 | 打开正式入口 `?sharecode=ECJMTYB3H4`，SDK 已加载 | 输入测试手机号 → 点击「获取验证码」 | 请求路径为 `/.cloud/auth/v1/verification`，返回成功，提示「验证码已发送」，页面不出现 `Load failed` | P0 |
-| TC-002 | GitHub Pages 域名不再尝试云登录 | 打开 `https://meedy2023.github.io/english-learning-app/` | 点击顶栏 👤 进入登录页 | 显示「当前页面域名不支持云登录」及「前往云同步入口」按钮；网络面板无 `OPTIONS /verification` 请求 | P0 |
+| TC-002 | GitHub Pages 域名不再尝试云登录 | 打开 `https://meedy2023.github.io/english-learning-app/` | 点击顶栏 👤 | 直接跳转到 WorkBuddy 站点登录页（带 `autologin=1`）；本域不再显示引导按钮；网络面板无 `OPTIONS /verification` 请求 | P0 |
 | TC-003 | GitHub Pages 点击获取验证码 | 同 TC-002 | 点击「获取验证码」 | 不发起云端请求；提示「云登录请前往 WorkBuddy 站点」 | P0 |
 | TC-004 | 验证码发送首次网络失败 | Mock `sendOtp` 第 1 次 reject `Load failed`，第 2 次成功 | 点击「获取验证码」 | `sendOtp` 被调用 2 次；最终提示「验证码已发送」 | P0 |
 | TC-005 | 验证码发送连续两次网络失败 | Mock `sendOtp` 两次均 reject | 点击「获取验证码」 | `sendOtp` 被调用 2 次；提示「网络不稳定，请检查网络后重试」，无英文原文 | P0 |
@@ -61,11 +63,14 @@
 | TC-008 | 黑名单号码业务错误 | 使用被短信黑名单拦截的测试号 | 点击「获取验证码」 | 显示服务端错误描述，不显示 `Load failed`，不重试 | P1 |
 | TC-009 | 验证码输入框和登录按钮默认可见 | 进入登录页 | 目视检查 | 验证码输入框、登录按钮均默认显示，无隐藏/折叠 | P1 |
 | TC-010 | 登录页控件布局一致 | 进入登录页 | 检查手机号行、验证码行、返回按钮 | 高度 42px、圆角 10px、字号 14px 风格一致；按钮不挤压输入框 | P1 |
-| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v319`；页面为最新代码 | P0 |
+| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v320`；页面为最新代码 | P0 |
 | TC-012 | 自动同步方向正确 | 已登录，本地与云端均有数据 | 修改本地数据 → 等待自动同步；再只改云端 → 刷新页面 | 本地变化上传；仅云端变化时下载；`cloudsync_meta_<uid>` 不出现在上传数据中 | P0 |
 | TC-013 | 发布包体积检查 | 准备发布 WorkBuddy 站点 | 发布前确认 `docs/audio` 已临时移出；发布完成后移回 | 发布包约 4.9MB 无 413；发布后音频文件仍保留在 `docs/audio` | P0 |
 | TC-014 | 正式入口链接完整 | 任意入口 | 检查链接 | 链接包含 `?sharecode=ECJMTYB3H4`；资源无 403；使用正确网站应用 key | P0 |
 | TC-015 | mock 测试隔离 | 本地 CDP 验证 | 拦截 CDN 脚本或使用独立 user-data-dir | mock SDK 未被真实 SDK 覆盖；断言通过 | P2 |
+| TC-016 | 非云域名点头像自动跳转 | 本地 CDP，`CloudSync.canLogin()` 返回 false | 调用 `openLogin()` | 捕获到导航请求，URL 含 `autologin=1`；无中间引导按钮停留 | P0 |
+| TC-017 | autologin 参数自动打开登录页 | 云站点打开 `?autologin=1&sharecode=...` | 页面加载完成 | 自动进入登录视图；`autologin` 参数被清理，`sharecode` 保留 | P0 |
+| TC-018 | 本地开发域名不受影响 | `http://127.0.0.1:8765/index.html` | 点击头像 | `canLogin()` 为 true，正常打开登录页，不触发跳转 | P1 |
 
 ---
 
