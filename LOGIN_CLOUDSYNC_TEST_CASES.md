@@ -1,7 +1,7 @@
 # 登录与云同步 Bug 修复记录 & 回归测试用例
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
-> 当前缓存版本：`english-app-v324`。
+> 当前缓存版本：`english-app-v325`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 
 ---
@@ -48,6 +48,7 @@
 | BUG-LOGIN-017 | 设置页仍保留登录入口，与顶栏 👤 入口重复 | 设置页有独立的「☁️ 账号与云同步」分组 | 删除设置页整个「账号与云同步」分组，保留顶栏 👤 登录入口 | TC-020 |
 | BUG-LOGIN-018 | 验证码无有效期限制，过期验证码仍可登录 | `pendingOtp` 不记录发送时间，`login()` 不校验时效 | `sendCode` 记录 `sentAt`；`login` 校验超过 5 分钟则清除并提示重新获取；验证码框下实时显示剩余有效期 | TC-021、TC-022、TC-023 |
 | BUG-LOGIN-019 | 短信限流提示为英文原文；按钮可连点触发服务端限流 | `_friendlyCloudError` 只翻译网络类错误，业务错误原样透传；获取验证码无重发冷却 | 限流英文错误映射为中文「操作太频繁：同一手机号 1 分钟只能发送 1 条验证码，请稍后再试」；发送成功或被限流后按钮进入 60 秒重发冷却（render 重绘保持、重复点击拦截） | TC-024、TC-025、TC-026 |
+| BUG-LOGIN-020 | 登录页两行输入框/按钮不对齐；返回按钮为大块边框样式抢视觉 | 两个按钮均为自适应宽度，「获取验证码」比「登录」宽，导致两行输入框宽度不同；返回按钮为实心边框按钮 | 两个按钮统一固定 96px 宽（输入框 flex:1 自然等宽、按钮左右对齐）；返回按钮改为轻量文字链接，保留 `closeLogin()` 返回功能 | TC-027、TC-028 |
 
 ---
 
@@ -83,6 +84,8 @@
 | TC-024 | 短信限流错误显示中文提示 | mock `sendOtp` 返回 `Your phone can receive up to 1 text message per minute.` | 点击「获取验证码」 | toast 显示「操作太频繁：同一手机号 1 分钟只能发送 1 条验证码，请稍后再试」，不出现英文原文 | P0 |
 | TC-025 | 发送成功后 60 秒重发冷却 | 登录页未登录 | 点击「获取验证码」后连续点击按钮 | 按钮显示「N s 后重发」且禁用；冷却期间重复点击不再调用 `sendOtp`；期间 `render()` 重绘后倒计时状态保持 | P0 |
 | TC-026 | 冷却结束后恢复可点 | 已处于 60 秒冷却中 | mock `Date.now()` 前进 61 秒或直接等待 | 按钮恢复「获取验证码」且可点击，可再次发送 | P1 |
+| TC-027 | 登录页输入框与按钮左右对齐 | 顶栏 👤 进入登录页（未登录） | 用 CDP 读取 `#cloud-phone`/`#cloud-code`/两个按钮的 `getBoundingClientRect()` | 两个输入框 left/right/width 完全一致；「获取验证码」与「登录」按钮 left/right/width 完全一致（均 96px） | P1 |
+| TC-028 | 返回按钮为轻量样式且功能正常 | 登录页 | 检查返回按钮计算样式；点击「← 返回」 | 按钮无边框、透明背景、13px 文字，不占主视觉；点击后调用 `closeLogin()` 回到进入前视图 | P1 |
 
 ---
 
@@ -100,6 +103,7 @@
 - `cdp_settings_login_removed_verify.py`：验证设置页无登录内容、顶栏入口保留（TC-020）。
 - `cdp_otp_ttl_verify2.py`：验证验证码 5 分钟有效期（TC-021/022/023，覆盖 Date.now 模拟过期）。
 - `cdp_rate_limit_cooldown_verify.py`：验证限流中文提示与 60 秒重发冷却（TC-024/025/026）。
+- `cdp_login_align_verify.py`：验证登录页输入框/按钮对齐与轻量返回按钮（TC-027/028，CDP 读取几何位置）。
 
 发布前必须执行：
 

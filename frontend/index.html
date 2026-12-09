@@ -1425,8 +1425,8 @@
       <div id="cloud-sync-panel" style="padding:16px 16px 20px">正在加载云同步…</div>
     </div>
 
-    <div style="margin-top:18px;text-align:center">
-      <button class="btn btn-secondary" onclick="closeLogin()" style="padding:10px 28px;background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff">← 返回</button>
+    <div style="margin-top:10px;text-align:center">
+      <button type="button" onclick="closeLogin()" style="background:none;border:none;padding:8px 16px;color:#a0a8c0;font-size:13px;cursor:pointer;font-family:inherit">← 返回</button>
     </div>
   </div>
 
@@ -13832,12 +13832,12 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
           '<input id="cloud-phone" type="tel" maxlength="11" placeholder="家长手机号" ' +
           'style="flex:1;min-width:0;height:42px;padding:0 12px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;font-size:14px;background:#fff">' +
           '<button type="button" onclick="CloudSync.sendCode(document.getElementById(\'cloud-phone\').value)" ' +
-          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;background:#f0f4ff;color:#6c63ff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">获取验证码</button></div>' +
+          'style="flex:0 0 96px;width:96px;height:42px;padding:0;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;background:#f0f4ff;color:#6c63ff;font-size:14px;font-weight:600;white-space:nowrap;text-align:center;cursor:pointer">获取验证码</button></div>' +
           '<div id="cloud-code-box" style="display:flex;gap:8px;align-items:center">' +
           '<input id="cloud-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" ' +
           'style="flex:1;min-width:0;height:42px;padding:0 12px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;font-size:14px;background:#fff">' +
           '<button type="button" onclick="CloudSync.login(document.getElementById(\'cloud-phone\').value,document.getElementById(\'cloud-code\').value)" ' +
-          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">登录</button></div>' +
+          'style="flex:0 0 96px;width:96px;height:42px;padding:0;box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;text-align:center;cursor:pointer">登录</button></div>' +
           '<div id="cloud-expire-tip" style="font-size:12px;color:#999;margin-top:8px;min-height:16px"></div>';
         if (pendingOtp) startOtpExpireTimer();
         if (resendUntil > Date.now()) { updateResendButton(); ensureResendTimer(); }
