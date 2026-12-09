@@ -20,6 +20,7 @@
 | 首屏性能 | PERF-001 | TC-029~033 | ✅ head/body 脚本或骨架相关改动 |
 | 发布与目录绑定 | PUBLISH-001 | TC-013、TC-034、TC-036~037 | ✅ 每次发布 |
 | 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
+| 回归脚本维护 | TEST-001 | TC-038 | ✅ 新增/修改回归脚本、脚本入库时 |
 
 ---
 
@@ -70,6 +71,7 @@
 | BUG-PUBLISH-001 | 从 `publish/` 部署生成新站点（新链接），原官方站点仍是旧版 | WorkBuddy 应用按本地目录绑定，`publish/` 无绑定记录 | 把官方应用 `wbapp_pzQ50aHYMA23knTYBxYXG7` 绑定目录改为 `publish/`；下线误建站点；重新部署验证链接不变 | TC-034 |
 | BUG-PUBLISH-002 | 双份文件漏改 / Python 写文件把 LF 变 CRLF 导致整文件 diff | 手工同步 `frontend`/`docs` 易遗漏；默认换行转换 | 以 `frontend/index.html` 为源、`sync_publish.py` 字节级同步；校验 LF 与逐字节一致 | TC-036、TC-037 |
 | BUG-AUDIO-001 | 若把音频改为本地相对路径，WorkBuddy 站点需重新打包 620MB 音频且 SW 无法跨源缓存 | `AUDIO_ORIGIN` 分流被误改 | 保持 `AUDIO_ORIGIN` 分流：非 github.io 域名指向 GitHub Pages 音频；发布包不含音频 | TC-013、TC-035 |
+| BUG-TEST-001 | 核心回归脚本散落在临时工作区，清理工作区或换机器后丢失；`verify_login_regression.py` 的 TC-002/003 断言写反导致误报 FAIL | 脚本未入库；断言用捕获跳转请求判定，但落地后 `autologin` 参数被清理故捕获不到 | 17 个核心脚本入库到 `tests/regression/`；`verify_publish_sync.py` 路径改为基于 `__file__` 推导；TC-002/003 断言改为观察落地 URL 与 toast；新增 `tests/regression/README.md` | TC-038 |
 
 ---
 
@@ -126,12 +128,13 @@
 | TC-035 | 音频分流未被破坏 | 官方站点与 GitHub Pages 均已发布 | 两站点分别打开需要发音的页面，抓音频请求 URL 与状态码 | WorkBuddy 站点音频请求指向 `https://meedy2023.github.io/english-learning-app/audio/...` 且返回 `200 audio/mp3`；GitHub Pages 站点走同源 `audio/...` 且 200；`AUDIO_ORIGIN` 不得改为空串或相对路径 | P0 |
 | TC-036 | 双份文件一致且 LF 换行 | 修改 `index.html` / `sw.js` 后 | `git diff --numstat` 查看改动行数；`verify_publish_sync.py` 全量校验 | `frontend` 与 `docs` 的 `index.html`/`sw.js` 同步改动；diff 为个位数行而非整文件（CRLF 计数为 0）；`publish/` 与 `docs/`（排除 audio）逐字节一致 | P0 |
 | TC-037 | 构建脚本不重复注入 api-shim | 运行 `python build_static.py` 后 | 检查 `docs/index.html` 中 `api-shim.js` 出现次数与位置 | 恰好出现 1 次，且位于文档末尾主脚本之前；`<head>` 内无同步 `api-shim.js` 脚本；FCP 不回退 | P1 |
+| TC-038 | 回归脚本入库且可运行 | 换机器 / 清理临时工作区后 | 检查 `tests/regression/` 文件齐全；按 README 起前置服务后逐个运行 | 17 个核心脚本与 README 均在仓库内、无 `D:\workbuddy` 临时路径依赖；`py -3 -m py_compile *.py` 全通过；`verify_publish_sync.py` 无外部路径仍 PASS；`verify_login_regression.py` 的 TC-002/003 均 PASS | P1 |
 
 ---
 
 ## 四、自动化验证参考
 
-工作区内已有 CDP 脚本可用于快速回归：
+核心 CDP 脚本已入库到 `tests/regression/`（与用例一一对应，换机器/清理工作区不丢失）。运行前置条件、完整清单与用例映射见 `tests/regression/README.md`。主要脚本：
 
 - `cdp_login_fix_verify.py`：验证网络重试、业务错误与中文提示。
 - `cdp_login_loadfailed_probe.py`：抓取线上登录请求、响应体与控制台错误。

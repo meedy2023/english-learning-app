@@ -1,0 +1,56 @@
+# 回归验证脚本库
+
+本目录收录英语学习小助手的核心 CDP 回归验证脚本，与 `LOGIN_CLOUDSYNC_TEST_CASES.md` 中的用例一一对应。脚本从临时工作区迁入仓库，避免清理工作区后丢失。
+
+## 运行前置条件
+
+脚本通过 Chrome DevTools Protocol 驱动浏览器，需要准备三件事：
+
+1. **Chrome 开启调试端口**：启动参数加 `--remote-debugging-port=9222`，并确认 `http://127.0.0.1:9222/json/version` 可访问。
+2. **Python 依赖**：`py -3` 环境安装 `websocket-client`（`pip install websocket-client`）。
+3. **本地静态服务器**（仅本地 URL 类脚本需要）：在仓库根目录执行：
+   - `py -3 -m http.server 8765 --bind 127.0.0.1 --directory frontend`（登录类脚本用）
+   - `py -3 -m http.server 8766 --bind 127.0.0.1 --directory docs`（首屏类脚本用；也可用命令行参数传入 URL）
+
+线上 URL 类脚本无需本地服务器，直接访问 GitHub Pages 与 WorkBuddy 站点。
+
+## 脚本清单与用例映射
+
+| 脚本 | 覆盖用例 | 前置 | 说明 |
+|---|---|---|---|
+| `cdp_login_fix_verify.py` | TC-004~007 | CDP + 8765 | mock 网络失败重试、业务错误、域名拦截 |
+| `verify_login_regression.py` | TC-001/002/003/008/014 | CDP + 网络 | 线上 GH Pages 拦截、云站点登录入口、黑名单错误 |
+| `verify_login_tc002_003b.py` | TC-002/003 | CDP + 网络 | 点头像跳转云站点、获取验证码不请求云端 |
+| `cdp_login_home_verify.py` | TC-019 | CDP + 8765 | 登录成功跳首页、`loginReturnView` 重置 |
+| `cdp_settings_login_removed_verify.py` | TC-020 | CDP + 8765 | 设置页无登录内容、顶栏头像保留 |
+| `cdp_otp_ttl_verify2.py` | TC-021~023 | CDP + 8765 | 验证码 5 分钟有效期、手机号匹配 |
+| `cdp_rate_limit_cooldown_verify.py` | TC-024~026 | CDP + 8765 | 限流中文提示、60 秒冷却、render 重绘保持 |
+| `cdp_login_align_verify.py` | TC-009/010/027/028 | CDP + 8765 | 输入框/按钮 96px 对齐、轻量返回按钮 |
+| `cdp_autologin_verify.py` | TC-016~018 | CDP + 8765 | 无感知跳转、autologin 参数落地与清理 |
+| `cdp_autologin_nav_verify.py` | TC-017 | CDP + 8765 | 落地自动打开登录页 |
+| `cdp_autosync_test2.py` | TC-012 | CDP + 8765 | 自动同步方向正确 |
+| `cdp_audio_origin_verify.py` / `cdp_audio_final_verify.py` | TC-035 | CDP + 网络 | 音频分流 AUDIO_ORIGIN 返回 200 |
+| `verify_firstpaint_opt.py` | TC-029/030 | CDP + URL 参数 | FCP/DOMContentLoaded 首屏指标 |
+| `verify_skeleton_timing.py` | TC-031 | CDP + URL 参数 | 骨架屏出现与消失时机 |
+| `verify_firstpaint_function.py` | TC-032/033 | CDP + URL 参数 | 延后脚本后的功能回归 |
+| `verify_publish_sync.py` | TC-013/036/037 | 无（纯文件） | publish/ 与 docs/ 逐字节一致校验 |
+
+## 运行方式
+
+在仓库根目录执行（路径以仓库根为基准）：
+
+```bash
+cd tests/regression
+py -3 cdp_login_fix_verify.py          # 本地 URL 类：需先起 8765 服务
+py -3 verify_login_regression.py       # 线上类：直接访问线上
+py -3 verify_firstpaint_opt.py http://127.0.0.1:8766/index.html  # 首屏类：URL 作参数
+py -3 verify_publish_sync.py           # 文件校验：无外部依赖
+```
+
+脚本输出中带 `PASS` / `FAIL` 结论或关键指标，详细判定标准见 `LOGIN_CLOUDSYNC_TEST_CASES.md` 对应用例。
+
+## 注意事项
+
+- 部分脚本会操作同一个 CDP 标签页，连续运行前建议先导航到干净页面，避免残留 probe 页影响判定。
+- mock 类脚本通过 `Page.addScriptToEvaluateOnNewDocument` 注入假的 `WorkBuddyCloud`，不产生真实短信或云写入。
+- 修改 `index.html` / `sw.js` 后，须按 `LOGIN_CLOUDSYNC_TEST_CASES.md` 第四节发布清单逐项回归。
