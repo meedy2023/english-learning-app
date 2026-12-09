@@ -1,7 +1,7 @@
 # 登录与云同步 Bug 修复记录 & 回归测试用例
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
-> 当前缓存版本：`english-app-v325`。
+> 当前缓存版本：`english-app-v326`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 
 ---
@@ -68,9 +68,9 @@
 | TC-008 | 黑名单号码业务错误 | 使用被短信黑名单拦截的测试号 | 点击「获取验证码」 | 显示服务端错误描述，不显示 `Load failed`，不重试 | P1 |
 | TC-009 | 验证码输入框和登录按钮默认可见 | 进入登录页 | 目视检查 | 验证码输入框、登录按钮均默认显示，无隐藏/折叠 | P1 |
 | TC-010 | 登录页控件布局一致 | 进入登录页 | 检查手机号行、验证码行、返回按钮 | 高度 42px、圆角 10px、字号 14px 风格一致；按钮不挤压输入框 | P1 |
-| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v320`；页面为最新代码 | P0 |
+| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v326`；页面为最新代码 | P0 |
 | TC-012 | 自动同步方向正确 | 已登录，本地与云端均有数据 | 修改本地数据 → 等待自动同步；再只改云端 → 刷新页面 | 本地变化上传；仅云端变化时下载；`cloudsync_meta_<uid>` 不出现在上传数据中 | P0 |
-| TC-013 | 发布包体积检查 | 准备发布 WorkBuddy 站点 | 发布前确认 `docs/audio` 已临时移出；发布完成后移回 | 发布包约 4.9MB 无 413；发布后音频文件仍保留在 `docs/audio` | P0 |
+| TC-013 | 发布包体积检查 | 准备发布 WorkBuddy 站点 | 运行 `python sync_publish.py`，把 WorkBuddy 发布目录指向 `publish/` | `publish/` 与 `docs/`（排除 `audio/`）逐字节一致，约 4.5MB 无 413；无需搬移音频 | P0 |
 | TC-014 | 正式入口链接完整 | 任意入口 | 检查链接 | 链接包含 `?sharecode=ECJMTYB3H4`；资源无 403；使用正确网站应用 key | P0 |
 | TC-015 | mock 测试隔离 | 本地 CDP 验证 | 拦截 CDN 脚本或使用独立 user-data-dir | mock SDK 未被真实 SDK 覆盖；断言通过 | P2 |
 | TC-016 | 非云域名点头像自动跳转 | 本地 CDP，`CloudSync.canLogin()` 返回 false | 调用 `openLogin()` | 捕获到导航请求，URL 含 `autologin=1`；无中间引导按钮停留 | P0 |
@@ -86,6 +86,16 @@
 | TC-026 | 冷却结束后恢复可点 | 已处于 60 秒冷却中 | mock `Date.now()` 前进 61 秒或直接等待 | 按钮恢复「获取验证码」且可点击，可再次发送 | P1 |
 | TC-027 | 登录页输入框与按钮左右对齐 | 顶栏 👤 进入登录页（未登录） | 用 CDP 读取 `#cloud-phone`/`#cloud-code`/两个按钮的 `getBoundingClientRect()` | 两个输入框 left/right/width 完全一致；「获取验证码」与「登录」按钮 left/right/width 完全一致（均 96px） | P1 |
 | TC-028 | 返回按钮为轻量样式且功能正常 | 登录页 | 检查返回按钮计算样式；点击「← 返回」 | 按钮无边框、透明背景、13px 文字，不占主视觉；点击后调用 `closeLogin()` 回到进入前视图 | P1 |
+
+### 首屏秒开（v326）
+
+| 用例 ID | 场景 | 前置条件 | 操作 | 预期结果 | 优先级 |
+|---|---|---|---|---|---|
+| TC-029 | 首屏骨架先于脚本绘制 | 清缓存冷启动，禁用 HTTP 缓存 | CDP 注入 MutationObserver 记录 `#app-skeleton` 出现/消失时刻，读取 FCP | 骨架在 50ms 内出现且早于 FCP；骨架消失时年级列表已渲染完成；无白屏 | P0 |
+| TC-030 | 阻塞脚本已延后 | 查看 `index.html` | 检查 `<head>` 与文档末尾脚本顺序 | `head` 内只有 async 云 SDK；`api-shim.js` 与内联 fflate 位于主脚本之前、文档末尾，不阻塞首屏绘制 | P0 |
+| TC-031 | 冷启动首屏指标达标 | 同环境对比 v325 与 v326 | CDP 读取 `performance.getEntriesByType('paint')` | FCP 由约 388ms 降至约 100ms 以内；DCL 由约 367ms 降至约 150ms 以内 | P0 |
+| TC-032 | 延后后功能无回归 | 新版页面加载完成 | 调用 `pkEncode`/`pkDecode`、`openLogin()`、`openGrade('三年级')` | PK 挑战码可正常编解码；登录页正常打开且面板非「正在加载」；首页渲染出 13 个模块卡片 | P0 |
+| TC-033 | 骨架屏异常兜底 | 主脚本被拦截不执行 | 等待 5 秒 | 骨架自动隐藏，不出现永久遮罩 | P1 |
 
 ---
 
@@ -104,12 +114,15 @@
 - `cdp_otp_ttl_verify2.py`：验证验证码 5 分钟有效期（TC-021/022/023，覆盖 Date.now 模拟过期）。
 - `cdp_rate_limit_cooldown_verify.py`：验证限流中文提示与 60 秒重发冷却（TC-024/025/026）。
 - `cdp_login_align_verify.py`：验证登录页输入框/按钮对齐与轻量返回按钮（TC-027/028，CDP 读取几何位置）。
+- `verify_firstpaint_opt.py`：对比首屏 FCP/DCL（TC-031）。
+- `verify_skeleton_timing.py`：记录骨架出现/消失时刻与 FCP 关系（TC-029）。
+- `verify_firstpaint_function.py`：延后脚本后的功能回归（TC-032）。
 
 发布前必须执行：
 
 1. 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行。
 2. 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本。
 3. 本地 CDP / mock 验证通过。
-4. 移出 `docs/audio` → WorkBuddy 发布 → 移回 `docs/audio`。
+4. 运行 `python sync_publish.py` 生成 `publish/`，WorkBuddy 发布目录指向 `publish/`，无需再搬移 `docs/audio`。
 5. git commit + push → 等待 GitHub Pages 生效。
-6. 线上复测 TC-001、TC-002、TC-003、TC-011。
+6. 线上复测 TC-001、TC-002、TC-003、TC-011、TC-029~TC-032。
