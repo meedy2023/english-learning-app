@@ -1,12 +1,29 @@
-# 登录与云同步 Bug 修复记录 & 回归测试用例
+# 全站 Bug 修复记录 & 统一回归用例列表
 
-> 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
+> 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
 > 当前缓存版本：`english-app-v326`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
+> 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
 ---
 
-## 一、本次根因结论
+## 〇、Bug ↔ 用例对照索引（修改后按此回查）
+
+| 分类 | Bug ID 范围 | 用例 ID 范围 | 改动时必须回归 |
+|---|---|---|---|
+| 登录失败 / 跨域 / 错误提示 | LOGIN-001~006、013~014 | TC-001~008、TC-014~015 | ✅ 登录页任何改动 |
+| 登录入口 / 跳转 | LOGIN-015~017 | TC-016~020 | ✅ 顶栏 👤、登录页、设置页改动 |
+| 验证码生命周期 | LOGIN-018~019 | TC-021~026 | ✅ OTP / 限流 / 按钮相关改动 |
+| 登录页布局 | LOGIN-007~009、020 | TC-009、TC-010、TC-027、TC-028 | ✅ 登录页 CSS / 按钮改动 |
+| 自动同步 | LOGIN-011~012 | TC-012 | ✅ 云同步 / localStorage 键改动 |
+| 缓存更新 | LOGIN-010 | TC-011 | ✅ 每次发布 |
+| 首屏性能 | PERF-001 | TC-029~033 | ✅ head/body 脚本或骨架相关改动 |
+| 发布与目录绑定 | PUBLISH-001 | TC-013、TC-034、TC-036~037 | ✅ 每次发布 |
+| 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
+
+---
+
+## 一、登录 Load failed 根因结论
 
 `Load failed` 不是短信服务或验证码接口本身的问题，而是**域名不匹配**：
 
@@ -33,7 +50,7 @@
 | BUG-LOGIN-002 | 网络抖动时验证码发送失败无重试 | `sendOtp` 直接调用，无异常捕获 | 网络类错误自动重试 1 次 | TC-004、TC-005 |
 | BUG-LOGIN-003 | 验证码校验阶段网络失败无友好提示 | `verifyOtp` 未做异常/错误归一化 | 统一封装 + 中文错误提示 | TC-006、TC-007 |
 | BUG-LOGIN-004 | 旧云应用 ID 从网站域名请求失败 | 小程序应用 key 与网站域名 Origin 不匹配 | 改用网站应用 key 并重建表 | TC-001、TC-014 |
-| BUG-LOGIN-005 | 发布包超过限制（413） | `docs/audio` 4.5 万 mp3 被打进发布包 | 发布前临时移出音频，发布后移回 | TC-013 |
+| BUG-LOGIN-005 | 发布包超过限制（413） | `docs/audio` 4.5 万 mp3 被打进发布包 | `sync_publish.py` 生成不含音频的 `publish/`，官方应用改绑 `publish/`，不再搬移音频 | TC-013、TC-035 |
 | BUG-LOGIN-006 | 子资源 403 | 链接缺少 `sharecode` | 正式入口固定带 `sharecode=ECJMTYB3H4` | TC-014 |
 | BUG-LOGIN-007 | 登录按钮挤压验证码输入框 | 全局 `.btn-primary { width:100% }` 冲突 | 登录页按钮改为独立 inline 样式 | TC-010 |
 | BUG-LOGIN-008 | 验证码框和登录按钮默认隐藏 | 样式设置为 `display:none` | 改为默认显示 | TC-009 |
@@ -49,6 +66,10 @@
 | BUG-LOGIN-018 | 验证码无有效期限制，过期验证码仍可登录 | `pendingOtp` 不记录发送时间，`login()` 不校验时效 | `sendCode` 记录 `sentAt`；`login` 校验超过 5 分钟则清除并提示重新获取；验证码框下实时显示剩余有效期 | TC-021、TC-022、TC-023 |
 | BUG-LOGIN-019 | 短信限流提示为英文原文；按钮可连点触发服务端限流 | `_friendlyCloudError` 只翻译网络类错误，业务错误原样透传；获取验证码无重发冷却 | 限流英文错误映射为中文「操作太频繁：同一手机号 1 分钟只能发送 1 条验证码，请稍后再试」；发送成功或被限流后按钮进入 60 秒重发冷却（render 重绘保持、重复点击拦截） | TC-024、TC-025、TC-026 |
 | BUG-LOGIN-020 | 登录页两行输入框/按钮不对齐；返回按钮为大块边框样式抢视觉 | 两个按钮均为自适应宽度，「获取验证码」比「登录」宽，导致两行输入框宽度不同；返回按钮为实心边框按钮 | 两个按钮统一固定 96px 宽（输入框 flex:1 自然等宽、按钮左右对齐）；返回按钮改为轻量文字链接，保留 `closeLogin()` 返回功能 | TC-027、TC-028 |
+| BUG-PERF-001 | 首次打开白屏时间长，冷启动 FCP 约 388ms | `head` 内同步加载 `api-shim.js`、97KB 内联 fflate、725KB HTML 与 1.64MB 主脚本，阻塞首次绘制 | body 开头加骨架屏；`api-shim.js` 与内联 fflate 移到文档末尾主脚本前；`window.__hideSkeleton()` + 5s 兜底；SW v326 | TC-029~TC-033 |
+| BUG-PUBLISH-001 | 从 `publish/` 部署生成新站点（新链接），原官方站点仍是旧版 | WorkBuddy 应用按本地目录绑定，`publish/` 无绑定记录 | 把官方应用 `wbapp_pzQ50aHYMA23knTYBxYXG7` 绑定目录改为 `publish/`；下线误建站点；重新部署验证链接不变 | TC-034 |
+| BUG-PUBLISH-002 | 双份文件漏改 / Python 写文件把 LF 变 CRLF 导致整文件 diff | 手工同步 `frontend`/`docs` 易遗漏；默认换行转换 | 以 `frontend/index.html` 为源、`sync_publish.py` 字节级同步；校验 LF 与逐字节一致 | TC-036、TC-037 |
+| BUG-AUDIO-001 | 若把音频改为本地相对路径，WorkBuddy 站点需重新打包 620MB 音频且 SW 无法跨源缓存 | `AUDIO_ORIGIN` 分流被误改 | 保持 `AUDIO_ORIGIN` 分流：非 github.io 域名指向 GitHub Pages 音频；发布包不含音频 | TC-013、TC-035 |
 
 ---
 
@@ -97,6 +118,15 @@
 | TC-032 | 延后后功能无回归 | 新版页面加载完成 | 调用 `pkEncode`/`pkDecode`、`openLogin()`、`openGrade('三年级')` | PK 挑战码可正常编解码；登录页正常打开且面板非「正在加载」；首页渲染出 13 个模块卡片 | P0 |
 | TC-033 | 骨架屏异常兜底 | 主脚本被拦截不执行 | 等待 5 秒 | 骨架自动隐藏，不出现永久遮罩 | P1 |
 
+### 发布与目录绑定（v326）
+
+| 用例 ID | 场景 | 前置条件 | 操作 | 预期结果 | 优先级 |
+|---|---|---|---|---|---|
+| TC-034 | 官方站点部署后链接与登录不变 | 已改 `sync_publish.py` 生成的 `publish/` 内容 | 部署 `C:\Users\omap\english_app\publish`，打开返回的分享链接 | 分享链接仍为 `https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`；不出现新分享链接；页面为最新版本；点击 👤 走原云登录链路；误建站点 `english-learning-ket-10819...` 返回 404 | P0 |
+| TC-035 | 音频分流未被破坏 | 官方站点与 GitHub Pages 均已发布 | 两站点分别打开需要发音的页面，抓音频请求 URL 与状态码 | WorkBuddy 站点音频请求指向 `https://meedy2023.github.io/english-learning-app/audio/...` 且返回 `200 audio/mp3`；GitHub Pages 站点走同源 `audio/...` 且 200；`AUDIO_ORIGIN` 不得改为空串或相对路径 | P0 |
+| TC-036 | 双份文件一致且 LF 换行 | 修改 `index.html` / `sw.js` 后 | `git diff --numstat` 查看改动行数；`verify_publish_sync.py` 全量校验 | `frontend` 与 `docs` 的 `index.html`/`sw.js` 同步改动；diff 为个位数行而非整文件（CRLF 计数为 0）；`publish/` 与 `docs/`（排除 audio）逐字节一致 | P0 |
+| TC-037 | 构建脚本不重复注入 api-shim | 运行 `python build_static.py` 后 | 检查 `docs/index.html` 中 `api-shim.js` 出现次数与位置 | 恰好出现 1 次，且位于文档末尾主脚本之前；`<head>` 内无同步 `api-shim.js` 脚本；FCP 不回退 | P1 |
+
 ---
 
 ## 四、自动化验证参考
@@ -117,12 +147,23 @@
 - `verify_firstpaint_opt.py`：对比首屏 FCP/DCL（TC-031）。
 - `verify_skeleton_timing.py`：记录骨架出现/消失时刻与 FCP 关系（TC-029）。
 - `verify_firstpaint_function.py`：延后脚本后的功能回归（TC-032）。
+- `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
+- `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
 
-发布前必须执行：
+发布前必须执行（每项勾选后才可发布）：
 
-1. 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行。
-2. 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本。
-3. 本地 CDP / mock 验证通过。
-4. 运行 `python sync_publish.py` 生成 `publish/`，WorkBuddy 发布目录指向 `publish/`，无需再搬移 `docs/audio`。
-5. git commit + push → 等待 GitHub Pages 生效。
-6. 线上复测 TC-001、TC-002、TC-003、TC-011、TC-029~TC-032。
+1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
+2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033 中本次改动涉及的用例（按第〇节索引）。
+4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
+5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
+6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。
+7. ☐ git commit + push → 等待 GitHub Pages 生效 → 过 TC-002、TC-011。
+8. ☐ 线上复测 TC-001、TC-002、TC-003、TC-011、TC-029~TC-035。
+
+禁止事项（历史踩坑）：
+
+- ❌ 不要把 WorkBuddy 发布目录改回 `docs/`：会重新打包 620MB 音频导致 413，且需搬移音频。
+- ❌ 不要用新目录直接部署：会新建应用、产生新链接，官方站点仍停留在旧版。
+- ❌ 不要恢复 `head` 内的同步 `api-shim.js` / 内联 fflate：FCP 会从约 100ms 退回约 388ms。
+- ❌ 不要把 `AUDIO_ORIGIN` 改成相对路径：WorkBuddy 站点会丢失音频。
