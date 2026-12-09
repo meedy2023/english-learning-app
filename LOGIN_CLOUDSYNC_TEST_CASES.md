@@ -1,7 +1,7 @@
 # 登录与云同步 Bug 修复记录 & 回归测试用例
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
-> 当前缓存版本：`english-app-v321`。
+> 当前缓存版本：`english-app-v322`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 
 ---
@@ -45,6 +45,7 @@
 | BUG-LOGIN-014 | 本地 mock 测试被真实 SDK 覆盖 | CDN 脚本异步加载后覆盖 mock | 测试时拦截 CDN 或使用独立 user-data-dir | TC-015 |
 | BUG-LOGIN-015 | GitHub Pages 首次登录需多点一次「前往云同步入口」 | 非云域名只显示静态引导按钮，跳转需用户手动点击 | `openLogin()` 检测非云域名直接带 `autologin=1` 跳转，云站点落地后自动打开登录页 | TC-016、TC-017、TC-018 |
 | BUG-LOGIN-016 | 登录成功后停留在登录页的「已登录」状态，需手动返回 | `login()` 成功后只 `render()` 重渲染登录页，未切换视图 | 同步完成后重置 `loginReturnView='home'` 并 `switchView('home')`，自动回首页 | TC-019 |
+| BUG-LOGIN-017 | 设置页仍保留登录入口，与顶栏 👤 入口重复 | 设置页有独立的「☁️ 账号与云同步」分组 | 删除设置页整个「账号与云同步」分组，保留顶栏 👤 登录入口 | TC-020 |
 
 ---
 
@@ -73,6 +74,7 @@
 | TC-017 | autologin 参数自动打开登录页 | 云站点打开 `?autologin=1&sharecode=...` | 页面加载完成 | 自动进入登录视图；`autologin` 参数被清理，`sharecode` 保留 | P0 |
 | TC-018 | 本地开发域名不受影响 | `http://127.0.0.1:8765/index.html` | 点击头像 | `canLogin()` 为 true，正常打开登录页，不触发跳转 | P1 |
 | TC-019 | 登录成功后自动回首页 | 已进入登录页并选好年级；mock SDK 使 `verifyOtp`/数据库操作成功 | 获取验证码 → 输入验证码 → 点击「登录」 | 同步完成后 `currentView==='home'`，首页 active、登录页不再 active，顶栏标题恢复「📚 英语学习」；不展示「已登录」停留页；`loginReturnView` 重置为 `home` | P0 |
+| TC-020 | 设置页无登录内容，顶栏入口保留 | 打开应用 | 点击设置齿轮进入设置页；检查顶栏 👤 | 设置页不含「账号与云同步」「登录 / 云同步」文字，`[onclick*="openLogin"]` 入口数为 0，「数据备份」分组仍在；顶栏 👤 可见、`onclick=openLogin()`，点击可正常进入登录页 | P1 |
 
 ---
 
@@ -87,6 +89,7 @@
 - `cdp_autologin_verify.py` / `cdp_autologin_nav_verify.py`：验证非云域名点头像自动跳转。
 - `cdp_e2e_autologin.py`：验证 GitHub Pages → 云站点自动打开登录页端到端链路。
 - `cdp_login_home_verify.py`：验证登录成功后自动跳首页（TC-019）。
+- `cdp_settings_login_removed_verify.py`：验证设置页无登录内容、顶栏入口保留（TC-020）。
 
 发布前必须执行：
 
