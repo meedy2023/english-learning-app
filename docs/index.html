@@ -13467,6 +13467,8 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       oauthRelayBaseUrl: 'https://www.workbuddy.cn/v2/as/genie-baas/oauth',
       publishableKey: 'wbpk_pzQ50aHYMA23knTYBxYXG7_cH3jWHSKVbHU96reC3JxHgJEDoXMTkQC'
     };
+    const CLOUD_HOME = 'https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4';
+    const LOCAL_DEV_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
     const GLOBAL_KEYS = ['tts_engine', 'en_voice', 'zh_voice', 'speech_rate', 'big_font'];
     const META_KEY = 'cloudsync_meta_' + USER_ID;   // 同步指纹，不在 _syncKeys 收集范围
     let cloud = null;
@@ -13484,6 +13486,12 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         publishableKey: PUB.publishableKey
       });
       return true;
+    }
+    // 云服务器只允许应用自身发布域名发起请求；GitHub Pages 跨域预检会被 403 拒绝。
+    // 本地开发/自动化测试放行，避免 mock 场景被误拦截。
+    function cloudLoginAllowed() {
+      return LOCAL_DEV_ORIGIN.test(location.origin) ||
+             location.origin === 'https://english-learning-ket.app.workbuddy.host';
     }
     function toLogical(k) {
       const suf = '_' + USER_ID;
@@ -13549,43 +13557,77 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       el.textContent = '✅ 自动同步已开启' + (time ? ' · 上次同步 ' + time : '');
     }
     async function getSession() {
-      if (!sdkReady()) return null;
-      const r = await cloud.auth.getSession();
+      if (!cloudLoginAllowed() || !sdkReady()) return null;
+      const r = await _callCloud(function () { return cloud.auth.getSession(); });
       if (r.error) return null;
       session = r.data || null;
       return session;
     }
 
+    function _isNetErr(msg) {
+      return /load failed|failed to fetch|networkerror|network error|timeout|超时|econnreset|err_failed|preflight|options/i.test(String(msg || ''));
+    }
+    function _friendlyCloudError(err) {
+      const msg = String((err && err.message) || err || '');
+      if (_isNetErr(msg)) return '网络不稳定，请检查网络后重试';
+      return msg || '云同步失败，请稍后重试';
+    }
+    // 云端调用统一包装：网络类错误自动重试 1 次，业务错误原样返回。
+    async function _callCloud(fn) {
+      let last = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fn();
+          if (!r || !r.error) return r || { data: null, error: null };
+          last = r.error;
+        } catch (e) {
+          last = { message: String((e && e.message) || e) };
+        }
+        const msg = String((last && last.message) || last || '');
+        if (!_isNetErr(msg) || attempt === 1) break;
+        await new Promise(function (r) { setTimeout(r, 900); });
+      }
+      return { data: null, error: last };
+    }
     async function sendCode(phone) {
+      if (!cloudLoginAllowed()) { toast('云登录请前往 WorkBuddy 站点'); return; }
       if (!sdkReady()) { toast('云同步组件尚未加载，请检查网络'); return; }
       if (!/^1\d{10}$/.test(phone)) { toast('请输入正确的 11 位手机号'); return; }
-      const sent = await cloud.auth.sendOtp({ phone: phone });
-      if (sent.error) { toast(sent.error.message || '验证码发送失败'); return; }
+      const btn = document.querySelector('#cloud-sync-panel button[onclick*="sendCode"]');
+      if (btn && btn.disabled) return;
+      if (btn) { btn.disabled = true; btn.textContent = '发送中…'; }
+      const sent = await _callCloud(function () { return cloud.auth.sendOtp({ phone: phone }); });
+      if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
+      if (sent.error) { toast(_friendlyCloudError(sent.error)); return; }
       pendingOtp = { phone: phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
       toast('验证码已发送');
     }
 
     async function login(phone, code) {
+      if (!cloudLoginAllowed()) { toast('云登录请前往 WorkBuddy 站点'); return; }
       if (!pendingOtp || pendingOtp.phone !== phone) { toast('请先获取验证码'); return; }
-      const r = await cloud.auth.verifyOtp({
-        phone: pendingOtp.phone,
-        verificationId: pendingOtp.verificationId,
-        isExistingUser: pendingOtp.isExistingUser,
-        token: code
+      if (!sdkReady()) { toast('云同步组件尚未加载，请检查网络'); return; }
+      const r = await _callCloud(function () {
+        return cloud.auth.verifyOtp({
+          phone: pendingOtp.phone,
+          verificationId: pendingOtp.verificationId,
+          isExistingUser: pendingOtp.isExistingUser,
+          token: code
+        });
       });
-      if (r.error) { toast(r.error.message || '登录失败'); return; }
+      if (r.error) { toast(_friendlyCloudError(r.error)); return; }
       pendingOtp = null;
       session = r.data && r.data.user ? { user: r.data.user } : (r.data || null);
       toast('✓ 登录成功，正在同步…');
       render();
-      await syncNow(false);
+      try { await syncNow(false); } catch (e) {}
       startAuto();
       render();
     }
 
     async function logout() {
-      if (!sdkReady()) return;
-      await cloud.auth.signOut();
+      if (!cloudLoginAllowed() || !sdkReady()) return;
+      await _callCloud(function () { return cloud.auth.signOut(); });
       session = null;
       pendingOtp = null;
       try { localStorage.removeItem(META_KEY); } catch (e) {}
@@ -13596,25 +13638,37 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     // 上传本机到云端（quiet=静默，自动同步用）
     async function doPush(snapshot, quiet) {
       const now = new Date().toISOString();
-      const q = await cloud.database.from('player_state').select('id, version').maybeSingle();
-      if (q.error) { if (!quiet) toast(q.error.message); return false; }
+      const q = await _callCloud(function () {
+        return cloud.database.from('player_state').select('id, version').maybeSingle();
+      });
+      if (q.error) { if (!quiet) toast(_friendlyCloudError(q.error)); return false; }
       let r;
       if (q.data) {
-        r = await cloud.database.from('player_state')
-          .update({ data: snapshot, version: (q.data.version || 0) + 1, updated_at: now })
-          .eq('id', q.data.id).select();
+        r = await _callCloud(function () {
+          return cloud.database.from('player_state')
+            .update({ data: snapshot, version: (q.data.version || 0) + 1, updated_at: now })
+            .eq('id', q.data.id).select();
+        });
       } else {
-        r = await cloud.database.from('player_state')
-          .insert({ data: snapshot, version: 1 }).select();
+        r = await _callCloud(function () {
+          return cloud.database.from('player_state')
+            .insert({ data: snapshot, version: 1 }).select();
+        });
       }
-      if (r.error) { if (!quiet) toast(r.error.message); return false; }
+      if (r.error) { if (!quiet) toast(_friendlyCloudError(r.error)); return false; }
       const total = (Points.getData().total) || 0;
       const prof = { xp: total, level: calcLevel(total), updated_at: now };
-      const pq = await cloud.database.from('player_profile').select('id').maybeSingle();
+      const pq = await _callCloud(function () {
+        return cloud.database.from('player_profile').select('id').maybeSingle();
+      });
       if (pq.data) {
-        await cloud.database.from('player_profile').update(prof).eq('id', pq.data.id).select();
+        await _callCloud(function () {
+          return cloud.database.from('player_profile').update(prof).eq('id', pq.data.id).select();
+        });
       } else {
-        await cloud.database.from('player_profile').insert(prof).select();
+        await _callCloud(function () {
+          return cloud.database.from('player_profile').insert(prof).select();
+        });
       }
       const meta = readMeta();
       writeMeta({ hash: hashOf(snapshot), lastPushAt: now, lastPullAt: meta.lastPullAt });
@@ -13640,8 +13694,10 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         const meta = readMeta();
         const snapshot = collectLocal();
         const localHash = hashOf(snapshot);
-        const r = await cloud.database.from('player_state').select('data, version, updated_at').maybeSingle();
-        if (r.error) { if (!quiet) toast(r.error.message); return; }
+        const r = await _callCloud(function () {
+          return cloud.database.from('player_state').select('data, version, updated_at').maybeSingle();
+        });
+        if (r.error) { if (!quiet) toast(_friendlyCloudError(r.error)); return; }
         if (!r.data || !r.data.data || Object.keys(r.data.data).length === 0) {
           await doPush(snapshot, quiet);       // 云端为空：上传本机
           return;
@@ -13676,6 +13732,16 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     function render() {
       const panel = document.getElementById('cloud-sync-panel');
       if (!panel) return;
+      if (!cloudLoginAllowed()) {
+        panel.innerHTML =
+          '<div style="font-size:13px;color:#c0392b;line-height:1.7;margin-bottom:12px">' +
+          '当前页面域名不支持云登录（跨域请求会被云端拒绝）。<br>请前往 WorkBuddy 站点登录，学习数据会自动同步。</div>' +
+          '<a href="' + CLOUD_HOME + '" target="_blank" rel="noopener" ' +
+          'style="display:inline-flex;align-items:center;justify-content:center;height:42px;padding:0 18px;' +
+          'box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;' +
+          'font-size:14px;font-weight:600;text-decoration:none">前往云同步入口</a>';
+        return;
+      }
       if (!sdkReady()) {
         panel.innerHTML = '<div style="font-size:13px;color:#999">云同步组件加载失败，请联网后重试。</div>';
         return;
@@ -13704,12 +13770,14 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     }
 
     function bootstrap() {
+      if (!cloudLoginAllowed()) { render(); return; }
       getSession().then(function () {
         if (session) { syncNow(true); startAuto(); }
         render();
       }).catch(function () { render(); });
     }
     function init() {
+      if (!cloudLoginAllowed()) { render(); return; }
       let tries = 0;
       const timer = setInterval(function () {
         tries++;

@@ -1,0 +1,88 @@
+# 登录与云同步 Bug 修复记录 & 回归测试用例
+
+> 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与站点发布。
+> 当前缓存版本：`english-app-v319`。
+> 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
+
+---
+
+## 一、本次根因结论
+
+`Load failed` 不是短信服务或验证码接口本身的问题，而是**域名不匹配**：
+
+- WorkBuddy 云服务端要求请求的 `Origin` 与应用发布域名**精确匹配**。
+- 在 WorkBuddy 站点 `english-learning-ket.app.workbuddy.host` 下，登录请求是同源请求，预检和接口均正常。
+- 在 GitHub Pages `meedy2023.github.io` 下，浏览器会先发 `OPTIONS` 预检，云端网关返回 `403`，浏览器把预检失败包装成 `Failed to fetch` / `Load failed`。
+- 旧版代码直接把 SDK 抛出的英文错误显示在界面上，因此用户看到 `Load failed`。
+
+修复策略：
+
+1. 识别不支持的发布域名，直接展示「前往 WorkBuddy 站点登录」入口，不再发起注定失败的跨域请求。
+2. 云端调用统一封装：网络类错误自动重试 1 次，失败后显示中文提示，不再暴露原始英文错误。
+3. `sendOtp`、`verifyOtp`、`getSession`、`signOut` 以及数据库读写全部走统一封装。
+4. Service Worker 缓存版本递增，确保用户拿到新逻辑。
+
+---
+
+## 二、已修复 Bug 清单
+
+| Bug ID | 现象 | 根因 | 修复方式 | 对应回归用例 |
+|---|---|---|---|---|
+| BUG-LOGIN-001 | 登录提示 `Load failed` / `Failed to fetch` | GitHub Pages 跨域预检 `OPTIONS` 返回 403 | 非支持域名拦截云登录，引导至 WorkBuddy 站点 | TC-002、TC-003 |
+| BUG-LOGIN-002 | 网络抖动时验证码发送失败无重试 | `sendOtp` 直接调用，无异常捕获 | 网络类错误自动重试 1 次 | TC-004、TC-005 |
+| BUG-LOGIN-003 | 验证码校验阶段网络失败无友好提示 | `verifyOtp` 未做异常/错误归一化 | 统一封装 + 中文错误提示 | TC-006、TC-007 |
+| BUG-LOGIN-004 | 旧云应用 ID 从网站域名请求失败 | 小程序应用 key 与网站域名 Origin 不匹配 | 改用网站应用 key 并重建表 | TC-001、TC-014 |
+| BUG-LOGIN-005 | 发布包超过限制（413） | `docs/audio` 4.5 万 mp3 被打进发布包 | 发布前临时移出音频，发布后移回 | TC-013 |
+| BUG-LOGIN-006 | 子资源 403 | 链接缺少 `sharecode` | 正式入口固定带 `sharecode=ECJMTYB3H4` | TC-014 |
+| BUG-LOGIN-007 | 登录按钮挤压验证码输入框 | 全局 `.btn-primary { width:100% }` 冲突 | 登录页按钮改为独立 inline 样式 | TC-010 |
+| BUG-LOGIN-008 | 验证码框和登录按钮默认隐藏 | 样式设置为 `display:none` | 改为默认显示 | TC-009 |
+| BUG-LOGIN-009 | 登录页按钮风格不一致 | 不同按钮套用不同全局类 | 统一高度、圆角、字号、flex 布局 | TC-010 |
+| BUG-LOGIN-010 | 用户停留在旧版本 | Service Worker cache-first | 每次发布递增 `english-app-vN` | TC-011 |
+| BUG-LOGIN-011 | 自动同步误把同步指纹上传 | `cloudsync_meta_<uid>` 进入同步键集合 | 指纹键排除在 `_syncKeys` 之外 | TC-012 |
+| BUG-LOGIN-012 | 云同步方向误判导致旧数据覆盖新进度 | 未比较本地/云端指纹 | 本机变化优先；仅云端变化时下载 | TC-012 |
+| BUG-LOGIN-013 | 误判手机号 Provider 未开启 | 用无效号码探测，得到黑名单业务错误 | 明确区分业务错误与 Provider 开关状态 | TC-008 |
+| BUG-LOGIN-014 | 本地 mock 测试被真实 SDK 覆盖 | CDN 脚本异步加载后覆盖 mock | 测试时拦截 CDN 或使用独立 user-data-dir | TC-015 |
+
+---
+
+## 三、回归测试用例
+
+> 测试手机号统一使用测试号或已授权号码，不在用例中暴露真实手机号。
+
+| 用例 ID | 场景 | 前置条件 | 操作步骤 | 预期结果 | 优先级 |
+|---|---|---|---|---|---|
+| TC-001 | WorkBuddy 站点验证码发送成功 | 打开正式入口 `?sharecode=ECJMTYB3H4`，SDK 已加载 | 输入测试手机号 → 点击「获取验证码」 | 请求路径为 `/.cloud/auth/v1/verification`，返回成功，提示「验证码已发送」，页面不出现 `Load failed` | P0 |
+| TC-002 | GitHub Pages 域名不再尝试云登录 | 打开 `https://meedy2023.github.io/english-learning-app/` | 点击顶栏 👤 进入登录页 | 显示「当前页面域名不支持云登录」及「前往云同步入口」按钮；网络面板无 `OPTIONS /verification` 请求 | P0 |
+| TC-003 | GitHub Pages 点击获取验证码 | 同 TC-002 | 点击「获取验证码」 | 不发起云端请求；提示「云登录请前往 WorkBuddy 站点」 | P0 |
+| TC-004 | 验证码发送首次网络失败 | Mock `sendOtp` 第 1 次 reject `Load failed`，第 2 次成功 | 点击「获取验证码」 | `sendOtp` 被调用 2 次；最终提示「验证码已发送」 | P0 |
+| TC-005 | 验证码发送连续两次网络失败 | Mock `sendOtp` 两次均 reject | 点击「获取验证码」 | `sendOtp` 被调用 2 次；提示「网络不稳定，请检查网络后重试」，无英文原文 | P0 |
+| TC-006 | 验证码校验首次网络失败 | 已成功获取验证码；Mock `verifyOtp` 第 1 次 reject `Failed to fetch` | 输入验证码 → 点击「登录」 | `verifyOtp` 被调用 2 次；登录成功并自动同步 | P0 |
+| TC-007 | 验证码校验业务错误 | 输入错误验证码 | 点击「登录」 | 显示云端返回的中文业务错误（如「无效的验证码」），不自动重试 | P0 |
+| TC-008 | 黑名单号码业务错误 | 使用被短信黑名单拦截的测试号 | 点击「获取验证码」 | 显示服务端错误描述，不显示 `Load failed`，不重试 | P1 |
+| TC-009 | 验证码输入框和登录按钮默认可见 | 进入登录页 | 目视检查 | 验证码输入框、登录按钮均默认显示，无隐藏/折叠 | P1 |
+| TC-010 | 登录页控件布局一致 | 进入登录页 | 检查手机号行、验证码行、返回按钮 | 高度 42px、圆角 10px、字号 14px 风格一致；按钮不挤压输入框 | P1 |
+| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v319`；页面为最新代码 | P0 |
+| TC-012 | 自动同步方向正确 | 已登录，本地与云端均有数据 | 修改本地数据 → 等待自动同步；再只改云端 → 刷新页面 | 本地变化上传；仅云端变化时下载；`cloudsync_meta_<uid>` 不出现在上传数据中 | P0 |
+| TC-013 | 发布包体积检查 | 准备发布 WorkBuddy 站点 | 发布前确认 `docs/audio` 已临时移出；发布完成后移回 | 发布包约 4.9MB 无 413；发布后音频文件仍保留在 `docs/audio` | P0 |
+| TC-014 | 正式入口链接完整 | 任意入口 | 检查链接 | 链接包含 `?sharecode=ECJMTYB3H4`；资源无 403；使用正确网站应用 key | P0 |
+| TC-015 | mock 测试隔离 | 本地 CDP 验证 | 拦截 CDN 脚本或使用独立 user-data-dir | mock SDK 未被真实 SDK 覆盖；断言通过 | P2 |
+
+---
+
+## 四、自动化验证参考
+
+工作区内已有 CDP 脚本可用于快速回归：
+
+- `cdp_login_fix_verify.py`：验证网络重试、业务错误与中文提示。
+- `cdp_login_loadfailed_probe.py`：抓取线上登录请求、响应体与控制台错误。
+- `cdp_ghpages_cloud_probe.py`：验证 GitHub Pages 域名跨域预检失败链路。
+- `cdp_autosync_test2.py`：验证自动同步方向与指纹。
+
+发布前必须执行：
+
+1. 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行。
+2. 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本。
+3. 本地 CDP / mock 验证通过。
+4. 移出 `docs/audio` → WorkBuddy 发布 → 移回 `docs/audio`。
+5. git commit + push → 等待 GitHub Pages 生效。
+6. 线上复测 TC-001、TC-002、TC-003、TC-011。
