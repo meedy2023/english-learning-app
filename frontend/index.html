@@ -13470,9 +13470,11 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     const LOCAL_DEV_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
     const GLOBAL_KEYS = ['tts_engine', 'en_voice', 'zh_voice', 'speech_rate', 'big_font'];
     const META_KEY = 'cloudsync_meta_' + USER_ID;   // 同步指纹，不在 _syncKeys 收集范围
+    const OTP_TTL_MS = 5 * 60 * 1000;               // 验证码有效期 5 分钟
     let cloud = null;
     let session = null;
     let pendingOtp = null;
+    let otpTimer = null;
     let syncing = false;
     let autoTimer = null;
 
@@ -13588,6 +13590,27 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       }
       return { data: null, error: last };
     }
+    // 验证码有效期提示：剩余秒数实时刷新，到期提示“已过期，请重新获取”
+    function startOtpExpireTimer() {
+      if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
+      const update = function () {
+        const tip = document.getElementById('cloud-expire-tip');
+        if (!tip) return;
+        if (!pendingOtp) { tip.textContent = ''; if (otpTimer) { clearInterval(otpTimer); otpTimer = null; } return; }
+        const left = OTP_TTL_MS - (Date.now() - pendingOtp.sentAt);
+        if (left <= 0) {
+          tip.textContent = '验证码已过期，请重新获取';
+          tip.style.color = '#c0392b';
+          if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
+          return;
+        }
+        tip.style.color = '#999';
+        tip.textContent = '验证码 ' + Math.ceil(left / 1000) + ' 秒内有效';
+      };
+      update();
+      otpTimer = setInterval(update, 1000);
+    }
+
     async function sendCode(phone) {
       if (!cloudLoginAllowed()) { toast('云登录请前往 WorkBuddy 站点'); return; }
       if (!sdkReady()) { toast('云同步组件尚未加载，请检查网络'); return; }
@@ -13598,13 +13621,23 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       const sent = await _callCloud(function () { return cloud.auth.sendOtp({ phone: phone }); });
       if (btn) { btn.disabled = false; btn.textContent = '获取验证码'; }
       if (sent.error) { toast(_friendlyCloudError(sent.error)); return; }
-      pendingOtp = { phone: phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser };
-      toast('验证码已发送');
+      pendingOtp = { phone: phone, verificationId: sent.data.verificationId, isExistingUser: sent.data.isExistingUser, sentAt: Date.now() };
+      toast('验证码已发送，' + (OTP_TTL_MS / 60000) + ' 分钟内有效');
+      startOtpExpireTimer();
     }
 
     async function login(phone, code) {
       if (!cloudLoginAllowed()) { toast('云登录请前往 WorkBuddy 站点'); return; }
       if (!pendingOtp || pendingOtp.phone !== phone) { toast('请先获取验证码'); return; }
+      // 验证码 5 分钟有效期：超时拒绝登录并清除，需重新获取
+      if (!pendingOtp.sentAt || Date.now() - pendingOtp.sentAt > OTP_TTL_MS) {
+        pendingOtp = null;
+        if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
+        const tip = document.getElementById('cloud-expire-tip');
+        if (tip) { tip.textContent = '验证码已过期，请重新获取'; tip.style.color = '#c0392b'; }
+        toast('验证码已过期，请重新获取');
+        return;
+      }
       if (!sdkReady()) { toast('云同步组件尚未加载，请检查网络'); return; }
       const r = await _callCloud(function () {
         return cloud.auth.verifyOtp({
@@ -13616,6 +13649,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       });
       if (r.error) { toast(_friendlyCloudError(r.error)); return; }
       pendingOtp = null;
+      if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
       session = r.data && r.data.user ? { user: r.data.user } : (r.data || null);
       toast('✓ 登录成功，正在同步…');
       render();
@@ -13633,6 +13667,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       await _callCloud(function () { return cloud.auth.signOut(); });
       session = null;
       pendingOtp = null;
+      if (otpTimer) { clearInterval(otpTimer); otpTimer = null; }
       try { localStorage.removeItem(META_KEY); } catch (e) {}
       toast('已退出登录');
       render();
@@ -13761,7 +13796,9 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
           '<input id="cloud-code" type="text" inputmode="numeric" maxlength="6" placeholder="验证码" ' +
           'style="flex:1;min-width:0;height:42px;padding:0 12px;box-sizing:border-box;border:1px solid #d0d8ff;border-radius:10px;font-size:14px;background:#fff">' +
           '<button type="button" onclick="CloudSync.login(document.getElementById(\'cloud-phone\').value,document.getElementById(\'cloud-code\').value)" ' +
-          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">登录</button></div>';
+          'style="flex:0 0 auto;height:42px;padding:0 14px;box-sizing:border-box;border:1px solid #6c63ff;border-radius:10px;background:#6c63ff;color:#fff;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer">登录</button></div>' +
+          '<div id="cloud-expire-tip" style="font-size:12px;color:#999;margin-top:8px;min-height:16px"></div>';
+        if (pendingOtp) startOtpExpireTimer();
         return;
       }
       panel.innerHTML =
