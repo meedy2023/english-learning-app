@@ -29,3 +29,6 @@ node_modules/
 .cdp_score*/
 .chrome-tmp/
 .chrome-tmp-*/
+
+# WorkBuddy 专用发布目录（由 sync_publish.py 生成，不入库）
+publish/
