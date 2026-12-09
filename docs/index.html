@@ -13633,6 +13633,10 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { await syncNow(false); } catch (e) {}
       startAuto();
       render();
+      // 登录成功后自动回到首页，不停留在登录成功页
+      loginReturnView = 'home';
+      loginReturnTitle = null;
+      setTimeout(function () { if (typeof switchView === 'function') switchView('home'); }, 50);
     }
 
     async function logout() {
