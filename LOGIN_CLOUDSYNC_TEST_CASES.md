@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v331`。
+> 当前缓存版本：`english-app-v333`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -23,7 +23,9 @@
 | 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
 | 回归脚本维护 | TEST-001 | TC-038、TC-044 | ✅ 新增/修改回归脚本、脚本入库时 |
 | 积分消费 P0/P1/P2 | SHOP-001~003 | TC-040~TC-052 | ✅ `points-shop.js`、商城视图/入口、消费四键白名单、导入合并、等级/余额相关改动 |
+| 积分显示口径 | SHOP-004~005 | TC-056~057 | ✅ 顶栏徽章 `updatePointsDisplay`、`showPointsDetail` 金色卡片、`getSpendablePoints`、兑换后刷新、逛商城按钮/商城页标题图标相关改动 |
 | 缓存/版本更新 | CACHE-001~002 | TC-053~054 | ✅ `index.html` 自检脚本、`sw.js`、SW 注册、版本标记、`app-version` meta、`loadAppVersion`、`clearAppCache` 相关改动 |
+| 商城视觉风格 | UI-001 | TC-055 | ✅ 商城 CSS、`SHOP_RARITY` 稀有度色、余额卡/按钮/引导/庆祝动画、商城入口卡配色相关改动 |
 
 ---
 
@@ -82,6 +84,9 @@
 | BUG-SHOP-003 | 若复用积分详情的脆弱子视图机制做商城，返回会串台；余额不足只写“积分不足”会打击学习动机；兑换后无反馈/不同步会以为没生效 | 原积分详情借用 learn 视图靠 `_pointsPrevSub` 恢复；无独立商城视图、无购买反馈链路 | P2：新建独立 `view-shop`（与 login/settings 平级）；积分详情与首页各加入口；风格 B 游戏化徽章卡（稀有度双通道、等级条、四种商品状态）；余额不足只显示“再攒 N 分就能解锁”+进度+按得分排序的直达学习入口；兑换走 `Store.checkout` → 庆祝动效 → 静默云同步 → 重绘；装备走 `Inventory.equip` | TC-049~TC-052 |
 | BUG-CACHE-001 | 用户清除浏览器缓存后刷新，仍看到旧版页面（无商城入口），积分显示旧值 | WorkBuddy 站点裸请求 `sw.js` 不带 sharecode 返回「链接不完整」HTML，SW 注册失败；旧 SW 缓存持续喂旧 HTML，普通清缓存清不到 SW 层 | HTML head 启动自检：localStorage `__app_ver` 标记保证每版只清一次，注销全部 SW + 只删 HTML 缓存条目（保留音频），带 `_v` 重载走网络；SW 注册 URL 透传 sharecode/_v；加禁缓存 meta；SW v329→v330。修脚本时发现 Promise 链里 `c` 作用域错误导致缓存未删，一并修正 | TC-053 |
 | BUG-CACHE-002 | 桌面 PWA 图标打开的应用，设置页「应用版本」一直显示 v328，看不到商城；用户已清缓存、服务端已是 v330 仍不变 | ① 版本号靠 `fetch('sw.js?_v=时间戳')` 读取，裸 sw.js 在官方站点返回 403、带 sharecode 又可能被旧 SW 缓存命中，始终读到旧值；② 自愈脚本只比 `localStorage.__app_ver` 标记，标记被写成 v330 后旧 PWA 窗口不执行新脚本、旧 SW 继续喂 v328 页面 → 死锁；③ 官方站点根路径/裸 sw.js 不带 sharecode 均 403，旧 SW 更新检查失败无法升级 | 版本号改为 head 内嵌 `<meta name="app-version">`，设置页直接读它、不 fetch（fetch 仅作老页面兜底且透传 sharecode）；自愈脚本改为「内嵌版本 != 标记就强制清理」，消除死锁，清完把标记写成内嵌版本；`clearAppCache` 改为注销全部 SW + 删 english-app 缓存 + 清标记 + 带 `_v` 重载；SW 缓存 HTML 判断补 `.html` 后缀；SW v330→v331 | TC-054 |
+| BUG-UI-001 | 积分商城用紫橙游戏化配色（橙渐变按钮/差额条、金棕传说稀有度、橙底提示），与应用蓝紫渐变白底清爽风不一致，视觉突兀 | P2 商城 UI 独立设计了游戏化徽章配色，未复用应用主色板 `#4f9fff→#6c63ff`；稀有度传说用金棕、引导/角标/庆祝用橙色 | 商城 CSS 全量收敛到应用主色：余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章统一 `#4f9fff→#6c63ff` 渐变；卡片 16px 圆角白底 + `0 2px 8px rgba(0,0,0,0.06)` 阴影与 module-card 一致；稀有度四档改蓝紫递进（灰→蓝→紫→深靛紫）且 CSS 与 JS 表同步；积分详情入口按钮、首页商城卡左边框/箭头改应用蓝紫；SW v331→v332 保证拿到新样式 | TC-055 |
+| BUG-SHOP-004 | 顶栏徽章/积分详情显示「总积分 1786」，可用余额却是 826，两个数值不一致，用户误以为 1786 分都能花 | 徽章 `updatePointsDisplay` 与金色卡片一直读 `data.total`（只增的累计值），而商城消费读的是 `total−spent` 余额；兑换成功后也没有刷新徽章 | 新增 `getSpendablePoints()` 统一取余额（商城就绪用 `Wallet.balance()`，否则回退 total）；顶栏徽章与金色卡片主数字都改显可用余额，金色卡片小字标注「总积分 X · 已兑换 Y」；余额行文案改「当前可用余额 X 分，可在商城兑换」并保留等级说明；`shopBuy` 兑换成功后调用 `updatePointsDisplay()` 刷新徽章；SW v332→v333 | TC-056 |
+| BUG-SHOP-005 | 商城相关图标 `🏬`（商店）在手机上显示成彩色礼盒样，与页面顶部金杯图示不一致，视觉突兀 | `🏬` emoji 各系统渲染不一致（部分手机显示成彩盒），与金杯主题不统一 | 全部商城图标由 `🏬` 改为 `🏆` 与金杯主题一致：积分详情逛商城按钮、商城页余额卡标题、商城视图标题、首页商城卡共 4 处；P2 测试桩与显示脚本图标断言同步，全页无残留 🏬 | TC-057 |
 
 ---
 
@@ -168,13 +173,26 @@
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v330、只删 HTML 缓存条目（音频保留）、带 `_v=v330` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
+| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v333、只删 HTML 缓存条目（音频保留）、带 `_v=v333` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
 
 ### 桌面 PWA 版本卡旧修复（v331）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v331` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v331、带 `_v=v331` 且保留 sharecode 重载；④ 标记已 v331 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v331` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
+| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v333` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v333、带 `_v=v333` 且保留 sharecode 重载；④ 标记已 v333 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v333` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
+
+### 商城视觉风格（v332）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-055 | 商城配色与应用蓝紫渐变白底风一致 | 商城 CSS/JS 已被改为橙紫游戏化配色 | `node tests/regression/verify_shop_theme.js` | ① 商城 CSS 不含 `#ff7a45/#ffb020/#ffd591/#d48806/#b57a08/#8b4fc9/#9b8cff` 等跳色；② 余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章用 `#4f9fff→#6c63ff`；③ 卡片 16px 圆角白底 + 统一阴影，装备态浅蓝底；④ 稀有度四档灰→蓝→紫→深靛紫且 CSS 与 JS 表同步；⑤ 差额引导/积分详情入口/首页商城卡用应用蓝紫；⑥ SW v333 + 内嵌 v333 + 双份一致纯 LF；40 断言全 PASS | P1 |
+
+### 积分显示口径统一（v333）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-056 | 顶栏徽章与积分详情统一显示可用余额 | 总积分 1786、已兑换 960，可用余额 826；商城已就绪 | `node tests/regression/verify_points_display.js` | ① 顶栏徽章显示「🏆 826分」而非总积分 1786；② 余额变化后徽章实时刷新；③ 商城未就绪时回退显示总积分；④ 积分详情金色卡片主数字为可用积分 826，小字标注「总积分 1786 · 已兑换 960」；⑤ 余额行文案为「当前可用余额 826 分，可在商城兑换」且保留「总积分用于等级，不影响兑换」；⑥ 兑换成功后调用 `updatePointsDisplay` 同步刷新徽章，同时仍渲染商城并静默云同步；⑦ 双份一致、内嵌 v333、SW v333；19 断言全 PASS | P0 |
+| TC-057 | 商城图标全部与金杯图示一致 | 积分详情按钮/商城页标题/首页商城卡使用 `🏬` 图标，手机渲染成彩色礼盒 | `node tests/regression/verify_points_display.js` + `node tests/regression/verify_shop_ui_p2.js` | ① 逛商城按钮文案为「🏆 逛商城 · 用积分兑换徽章」；② 商城余额卡标题/视图标题/首页商城卡共 3 处为「🏆 积分商城」，全页无残留 `🏬`；③ P2 测试桩图标断言同步为 `🏆`，43 断言全 PASS；④ 双份 index.html 逐字节一致、纯 LF；verify_points_display 21 断言全 PASS | P1 |
 
 ### 发布与目录绑定（v326）
 
@@ -211,10 +229,11 @@
 - `verify_points_shop_p0.js`：P0 领域层 Node 单测（TC-040~TC-044），无 CDP/服务依赖，直接 `node tests/regression/verify_points_shop_p0.js`。
 - `verify_new_device_first_login.js`：换设备首次登录同步方向 Node 单测（TC-045），抽取真实源码 + mock SDK，BUG-SYNC-001 已修复，9 断言全绿。
 - `verify_shop_sync_p1.js`：P1 白名单与导入合并 Node 单测（TC-046~048），抽取真实 `_syncKeys`/合并代码，16 断言全绿。
-- `verify_shop_ui_p2.js`：P2 商城 UI Node 单测（TC-049~052），抽取真实商城代码块 + 最小 DOM 桩，42 断言全绿。
+- `verify_shop_ui_p2.js`：P2 商城 UI Node 单测（TC-049~052），抽取真实商城代码块 + 最小 DOM 桩，43 断言全绿。
 - `verify_cache_buster.js`：缓存强制更新 Node 单测（TC-053），抽取真实自检/SW 注册脚本 + BOM 桩，15 断言全绿。
 - `verify_pwa_version_fix.js`：桌面 PWA 版本卡旧修复 Node 单测（TC-054），抽取真实 `loadAppVersion`/自愈/`clearAppCache`/SW 注册脚本，19 断言全绿。
-- `verify_shop_sync_p1.js`：P1 白名单与导入合并 Node 单测（TC-046~048），抽取真实 `_syncKeys`/合并代码，16 断言全绿。
+- `verify_shop_theme.js`：商城配色一致性 Node 单测（TC-055），抽取真实商城 CSS/稀有度表/入口内联色，校验无跳色、蓝紫统一、双份一致，40 断言全绿。
+- `verify_points_display.js`：积分显示口径统一 Node 单测（TC-056~057），抽取真实 `getSpendablePoints`/`updatePointsDisplay`/`shopBuy` 片段 + 最小 DOM 桩，校验徽章与卡片显示可用余额、标注总积分/已兑换、兑换后刷新、逛商城按钮/商城页标题金杯图标且无残留 🏬，21 断言全绿。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
 - `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
 
@@ -222,7 +241,7 @@
 
 1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
 2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
-3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-054 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）；涉及商城 UI/入口/兑换时必跑 `node tests/regression/verify_shop_ui_p2.js`（TC-049~052 必须为 PASS）；涉及缓存/版本更新时必跑 `node tests/regression/verify_cache_buster.js`（TC-053 必须为 PASS）。 涉及桌面 PWA 版本/版本号显示时必跑 `node tests/regression/verify_pwa_version_fix.js`（TC-054 必须为 PASS）。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-055 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）；涉及商城 UI/入口/兑换时必跑 `node tests/regression/verify_shop_ui_p2.js`（TC-049~052 必须为 PASS）；涉及缓存/版本更新时必跑 `node tests/regression/verify_cache_buster.js`（TC-053 必须为 PASS）。 涉及桌面 PWA 版本/版本号显示时必跑 `node tests/regression/verify_pwa_version_fix.js`（TC-054 必须为 PASS）。 涉及商城配色/视觉风格时必跑 `node tests/regression/verify_shop_theme.js`（TC-055 必须为 PASS）。 涉及积分徽章/详情显示口径/逛商城图标时必跑 `node tests/regression/verify_points_display.js`（TC-056~057 必须为 PASS）。
 4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
 5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
 6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。

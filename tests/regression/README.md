@@ -42,6 +42,7 @@
 | `verify_shop_ui_p2.js` | TC-049~052 | 无（Node 纯逻辑） | 抽取真实 P2 商城代码块 + 最小 DOM 桩，验证独立视图/入口、等级条、四状态、再攒引导、兑换/装备/庆祝/同步闭环；42 断言全绿 |
 | `verify_cache_buster.js` | TC-053 | 无（Node 纯逻辑） | 抽取真实自检/SW 注册脚本 + BOM 桩，验证注销 SW、只删 HTML 缓存（保留音频）、每版只清一次、透传 sharecode、双份一致；15 断言全绿（BUG-CACHE-001） |
 | `verify_pwa_version_fix.js` | TC-054 | 无（Node 纯逻辑） | 抽取真实 `loadAppVersion`/自愈/`clearAppCache`/SW 注册脚本，验证版本号内嵌优先、死锁消除、sharecode 兜底、清标记重载；19 断言全绿（BUG-CACHE-002） |
+| `verify_shop_theme.js` | TC-055 | 无（Node 纯逻辑） | 抽取真实商城 CSS/稀有度表/入口内联色，验证无橙金跳色、蓝紫渐变统一、稀有度递进、双份一致；40 断言全绿（BUG-UI-001） |
 
 ## 运行方式
 
@@ -59,6 +60,7 @@ node verify_shop_sync_p1.js            # P1 白名单与导入合并：Node 纯�
 node verify_shop_ui_p2.js              # P2 商城 UI：Node 纯逻辑（TC-049~052）
 node verify_cache_buster.js            # 缓存强制更新：Node 纯逻辑（TC-053）
 node verify_pwa_version_fix.js         # 桌面 PWA 版本卡旧修复：Node 纯逻辑（TC-054）
+node verify_shop_theme.js              # 商城配色一致性：Node 纯逻辑（TC-055）
 ```
 
 脚本输出中带 `PASS` / `FAIL` 结论或关键指标，详细判定标准见 `LOGIN_CLOUDSYNC_TEST_CASES.md` 对应用例。

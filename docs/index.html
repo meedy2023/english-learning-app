@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v331 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v333 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v331">
+  <meta name="app-version" content="v333">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -19,7 +19,7 @@
     // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
     // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v331';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v333';
     var FLAG = '__app_ver';
     try {
       if (localStorage.getItem(FLAG) === APP_VER) return;
@@ -152,11 +152,11 @@
     }
     .module-card .progress-text { font-size: 11px; color: #aaa; margin-top: 4px; text-align: right; }
 
-    /* ========== 积分商城 P2：游戏化徽章风格 ========== */
+    /* ========== 积分商城 P2：蓝紫渐变白底风（与应用整体一致） ========== */
     .shop-balance-card {
-      background: linear-gradient(135deg, #6c63ff 0%, #9b8cff 100%);
-      color: #fff; border-radius: 12px; padding: 16px; margin: 16px 0 12px;
-      box-shadow: 0 4px 16px rgba(108,99,255,0.22);
+      background: linear-gradient(135deg, #4f9fff, #6c63ff);
+      color: #fff; border-radius: 16px; padding: 16px; margin: 16px 0 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
     .shop-balance-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
     .shop-balance-title { font-size:16px; font-weight:700; }
@@ -166,19 +166,19 @@
     .shop-level-fill { height:100%; background:#fff; border-radius:3px; transition:width 0.4s; }
     .shop-tabs { display:flex; gap:6px; overflow-x:auto; padding:4px 0 10px; -webkit-overflow-scrolling:touch; }
     .shop-tab {
-      flex:0 0 auto; padding:7px 14px; border-radius:999px; border:1px solid #dfe3f5;
+      flex:0 0 auto; padding:7px 14px; border-radius:999px; border:1px solid #e0e6ff;
       background:#fff; color:#777; font-size:12px; font-weight:600; cursor:pointer;
     }
-    .shop-tab.active { background:#6c63ff; border-color:#6c63ff; color:#fff; }
+    .shop-tab.active { background:linear-gradient(135deg,#4f9fff,#6c63ff); border-color:#6c63ff; color:#fff; }
     .shop-item {
-      background:#fff; border:0.5px solid #e6e8f2; border-left-width:4px; border-radius:10px;
+      background:#fff; border:0.5px solid #e6ecff; border-left-width:4px; border-radius:16px;
       padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:10px;
-      box-shadow:0 2px 8px rgba(0,0,0,0.04);
+      box-shadow:0 2px 8px rgba(0,0,0,0.06);
     }
     .shop-item.locked { opacity:0.62; }
-    .shop-item.equipped { border-color:#ffd591; background:#fffdf7; }
+    .shop-item.equipped { border-color:#c3cfff; background:#f5f7ff; }
     .shop-icon {
-      flex:0 0 40px; width:40px; height:40px; border-radius:8px; background:#f4f5fb;
+      flex:0 0 40px; width:40px; height:40px; border-radius:10px; background:#f5f7ff;
       display:flex; align-items:center; justify-content:center; font-size:22px;
     }
     .shop-meta { flex:1; min-width:0; }
@@ -186,37 +186,37 @@
     .shop-sub { font-size:11px; color:#999; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
     .shop-rarity { padding:1px 7px; border-radius:999px; font-size:10px; font-weight:700; border:1px solid; }
     .shop-rarity-common { color:#8c8c8c; border-color:#d9d9d9; background:#fafafa; }
-    .shop-rarity-rare { color:#2f7de1; border-color:#9cc8f5; background:#f0f7ff; }
-    .shop-rarity-epic { color:#8b4fc9; border-color:#d0b0ef; background:#f8f2ff; }
-    .shop-rarity-legendary { color:#b57a08; border-color:#f3d18a; background:#fff9e8; }
+    .shop-rarity-rare { color:#4f9fff; border-color:#b8d8ff; background:#f0f7ff; }
+    .shop-rarity-epic { color:#6c63ff; border-color:#c7c1f2; background:#f5f4ff; }
+    .shop-rarity-legendary { color:#4a45b8; border-color:#b0aae8; background:#f2f1ff; }
     .shop-action { flex:0 0 auto; text-align:right; }
     .shop-action button {
-      border:none; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:700;
-      color:#fff; background:#6c63ff; cursor:pointer; white-space:nowrap;
+      border:none; border-radius:10px; padding:7px 12px; font-size:12px; font-weight:700;
+      color:#fff; background:linear-gradient(135deg,#4f9fff,#6c63ff); cursor:pointer; white-space:nowrap;
     }
-    .shop-action button.ghost { background:#f0f4ff; color:#6c63ff; border:1px solid #d0d8ff; }
+    .shop-action button.ghost { background:#f5f7ff; color:#6c63ff; border:1px solid #e0e6ff; }
     .shop-action button:disabled { background:#e5e7ef; color:#aaa; cursor:default; }
     .shop-earn { margin-top:6px; }
     .shop-earn-bar { height:5px; background:#eee; border-radius:3px; overflow:hidden; }
-    .shop-earn-fill { height:100%; background:linear-gradient(90deg,#ffb020,#ff7a45); border-radius:3px; }
+    .shop-earn-fill { height:100%; background:linear-gradient(90deg,#4f9fff,#6c63ff); border-radius:3px; }
     .shop-earn-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
     .shop-earn-links button {
-      border:1px solid #ffd591; background:#fff7e6; color:#d48806; border-radius:999px;
+      border:1px solid #e0e6ff; background:#f5f7ff; color:#6c63ff; border-radius:999px;
       padding:4px 9px; font-size:11px; cursor:pointer;
     }
     .shop-badge-new {
-      display:inline-block; background:#ff7a45; color:#fff; font-size:10px; font-weight:700;
+      display:inline-block; background:linear-gradient(135deg,#4f9fff,#6c63ff); color:#fff; font-size:10px; font-weight:700;
       border-radius:4px; padding:1px 5px; margin-left:5px;
     }
     .shop-empty { text-align:center; color:#999; font-size:13px; padding:32px 12px; }
     .celebrate-overlay {
-      position:fixed; inset:0; z-index:9999; background:rgba(20,16,50,0.72);
+      position:fixed; inset:0; z-index:9999; background:rgba(79,159,255,0.28);
       display:flex; align-items:center; justify-content:center; pointer-events:none;
     }
     .celebrate-badge {
-      width:120px; height:120px; border-radius:24px; background:linear-gradient(135deg,#ffd591,#ff7a45);
+      width:120px; height:120px; border-radius:24px; background:linear-gradient(135deg,#4f9fff,#6c63ff);
       display:flex; align-items:center; justify-content:center; font-size:56px;
-      box-shadow:0 12px 40px rgba(255,122,69,0.5); animation:shop-flip 0.8s ease both;
+      box-shadow:0 12px 40px rgba(79,159,255,0.45); animation:shop-flip 0.8s ease both;
     }
     @keyframes shop-flip {
       0% { transform:rotateY(90deg) scale(0.6); opacity:0; }
@@ -1904,9 +1904,9 @@ const API = ".";
   const SHOP_LEVEL_TITLES = ['初心学徒', '勤学新星', '单词达人', '记忆猎手', '学习先锋', '英语勇士', '传奇学霸'];
   const SHOP_RARITY = {
     common: { label: '普通', color: '#8c8c8c' },
-    rare: { label: '稀有', color: '#2f7de1' },
-    epic: { label: '史诗', color: '#8b4fc9' },
-    legendary: { label: '传说', color: '#b57a08' }
+    rare: { label: '稀有', color: '#4f9fff' },
+    epic: { label: '史诗', color: '#6c63ff' },
+    legendary: { label: '传说', color: '#4a45b8' }
   };
   const SHOP_EARN_ACTIONS = [
     { action: 'quiz_perfect', label: '测验满分', view: 'quiz' },
@@ -1945,7 +1945,7 @@ const API = ".";
       return `<button type="button" onclick="shopGoEarn('${a.action}')">${a.label} +${Points.RULES[a.action]}</button>`;
     }).join('');
     return `<div class="shop-earn">
-      <div style="font-size:11px;color:#d48806;font-weight:700">再攒 ${need} 分就能解锁</div>
+      <div style="font-size:11px;color:#6c63ff;font-weight:700">再攒 ${need} 分就能解锁</div>
       <div class="shop-earn-bar"><div class="shop-earn-fill" style="width:${pct}%"></div></div>
       <div style="font-size:10px;color:#aaa;margin-top:3px">连续学习 ${Points.getData().streak || 0} 天 · 保持节奏</div>
       <div class="shop-earn-links">${links}</div>
@@ -2001,7 +2001,7 @@ const API = ".";
       ? Math.round((state.total - SHOP_LEVEL_THRESHOLDS[lv - 1]) / (next - SHOP_LEVEL_THRESHOLDS[lv - 1]) * 100)
       : 100;
     balanceSlot.innerHTML = `<div class="shop-balance-card">
-      <div class="shop-balance-top"><div class="shop-balance-title">🏬 积分商城</div><div class="shop-balance-num">${state.balance} 分</div></div>
+      <div class="shop-balance-top"><div class="shop-balance-title">🏆 积分商城</div><div class="shop-balance-num">${state.balance} 分</div></div>
       <div class="shop-level-line">${levelText} · 累计 ${state.total} 分</div>
       <div class="shop-level-bar"><div class="shop-level-fill" style="width:${Math.max(0, Math.min(100, levelPct))}%"></div></div>
     </div>`;
@@ -2074,6 +2074,7 @@ const API = ".";
     shopCelebrate(item && item.glyph);
     toast('🎉 解锁成功：' + (item ? item.name : '新徽章'));
     try { if (window.CloudSync) CloudSync.syncNow(true); } catch (e) {}
+    updatePointsDisplay(); // 兑换后余额变化，徽章同步刷新
     renderShop();
   }
 
@@ -2114,12 +2115,19 @@ const API = ".";
     }, 2000);
   }
 
-  // 更新积分显示
+  // 当前可消费积分：商城就绪时取余额（total − spent），否则回退总积分
+  function getSpendablePoints() {
+    try {
+      if (window.PointsShop && PointsShop.isReady()) return PointsShop.Wallet.balance();
+    } catch (e) {}
+    return (Points.getData().total) || 0;
+  }
+
+  // 更新积分显示：徽章统一显示「可用余额」，与商城口径一致，避免误以为总积分都能花
   function updatePointsDisplay() {
-    const data = Points.getData();
     const display = document.getElementById('points-display');
     if (display) {
-      display.textContent = `🏆 ${data.total}分`;
+      display.textContent = `🏆 ${getSpendablePoints()}分`;
     }
   }
 
@@ -2133,6 +2141,7 @@ const API = ".";
   // 显示积分详情（弹窗）
   function showPointsDetail() {
     const data = Points.getData();
+    const spendable = getSpendablePoints();
 
     // 记录来源视图（重复打开时不覆盖，保证仍能回到最初的页面）
     // 说明：在设置页里点积分时来源就是设置页，返回一步回到设置，再返回才是设置之前的页面
@@ -2186,8 +2195,9 @@ const API = ".";
       <div class="points-card">
         <div style="text-align:center">
           <div style="font-size:48px;margin-bottom:8px">🏆</div>
-          <div style="font-size:32px;font-weight:700">${data.total}</div>
-          <div style="font-size:14px;opacity:0.9">总积分</div>
+          <div style="font-size:32px;font-weight:700">${spendable}</div>
+          <div style="font-size:14px;opacity:0.9">可用积分</div>
+          <div style="font-size:12px;opacity:0.85;margin-top:6px">总积分 ${data.total} · 已兑换 ${data.total - spendable}</div>
         </div>
         <div class="points-stat">
           <div class="points-stat-item">
@@ -2202,12 +2212,12 @@ const API = ".";
       </div>
 
       <div style="background:#fff;border:1px solid #e6e8f2;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
-        <div style="font-size:13px;color:#666">可用余额 <strong style="font-size:20px;color:#6c63ff">${(window.PointsShop && PointsShop.isReady()) ? PointsShop.Wallet.balance() : data.total}</strong> 分</div>
-        <span style="font-size:11px;color:#aaa">累计积分用于等级，不影响兑换</span>
+        <div style="font-size:13px;color:#666">当前可用余额 <strong style="font-size:20px;color:#6c63ff">${spendable}</strong> 分，可在商城兑换</div>
+        <span style="font-size:11px;color:#aaa">总积分用于等级，不影响兑换</span>
       </div>
 
-      <button class="btn btn-primary" onclick="openShop()" style="width:100%;margin-bottom:16px;background:linear-gradient(135deg,#6c63ff,#9b8cff);border:none;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px">
-        🏬 逛商城 · 用积分兑换徽章
+      <button class="btn btn-primary" onclick="openShop()" style="width:100%;margin-bottom:16px;background:linear-gradient(135deg,#4f9fff,#6c63ff);border:none;color:#fff;display:flex;align-items:center;justify-content:center;gap:8px">
+        🏆 逛商城 · 用积分兑换徽章
       </button>
 
       <div style="background:#fff7e6;border:1px solid #ffd591;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#d48806;display:flex;align-items:center;gap:8px">
@@ -2955,7 +2965,7 @@ const API = ".";
     } catch (e) {}   // Match 尚未初始化时忽略
     document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
     document.getElementById("view-" + name).classList.add("active");
-    const titles = { grade: "📚 英语学习", home: "📚 英语学习", learn: "📚 英语学习", quiz: "✏️ 测验", review: "🔴 错词复习", report: "📊 学习报告", ket: "🪜 KET 学习", "ket-quiz": ketQuizTitle(), toefl: "🎓 小托福", phonics: "🔤 自然拼读", pk: "⚔️ 单词 PK", settings: "⚙️ 设置", login: "☁️ 账号与云同步", shop: "🏬 积分商城" };
+    const titles = { grade: "📚 英语学习", home: "📚 英语学习", learn: "📚 英语学习", quiz: "✏️ 测验", review: "🔴 错词复习", report: "📊 学习报告", ket: "🪜 KET 学习", "ket-quiz": ketQuizTitle(), toefl: "🎓 小托福", phonics: "🔤 自然拼读", pk: "⚔️ 单词 PK", settings: "⚙️ 设置", login: "☁️ 账号与云同步", shop: "🏆 积分商城" };
     document.getElementById("topbar-title").textContent = titles[name] || "";
     // 年级选择页不显示右上角
     // 顶栏年级标签已按需求全局移除（仅保留元素供文本更新，不再显示）
@@ -6582,7 +6592,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v331');
+    u.searchParams.set('_v', 'v333');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
@@ -7306,13 +7316,13 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       // 商城入口卡片：复用 module-card 样式，不新增布局体系
       const shopCard = document.createElement("div");
       shopCard.className = "module-card";
-      shopCard.style.borderLeft = "4px solid #b57a08";
+      shopCard.style.borderLeft = "4px solid #4f9fff";
       const _shopBalance = (window.PointsShop && PointsShop.isReady())
         ? PointsShop.Wallet.balance() : (Points.getData().total || 0);
       shopCard.innerHTML = `
-        <div class="module-name">🏬 积分商城</div>
+        <div class="module-name">🏆 积分商城</div>
         <div class="module-count">可用余额 ${_shopBalance} 分 · 换徽章</div>
-        <div style="display:flex;justify-content:flex-end;margin-top:8px;color:#b57a08;font-weight:700;font-size:18px">进入 →</div>
+        <div style="display:flex;justify-content:flex-end;margin-top:8px;color:#6c63ff;font-weight:700;font-size:18px">进入 →</div>
       `;
       shopCard.onclick = () => openShop('home');
       grid.appendChild(shopCard);

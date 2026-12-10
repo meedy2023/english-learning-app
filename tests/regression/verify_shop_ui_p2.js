@@ -30,7 +30,7 @@ function check(name, cond, detail) {
 console.log('=== 1. 静态挂载点 ===');
 check('独立视图 view-shop 存在', html.indexOf('id="view-shop"') >= 0);
 check('points-shop.js 被页面加载', html.indexOf('<script src="points-shop.js"></script>') >= 0);
-check('积分详情有“逛商城”入口', html.indexOf('🏬 逛商城') >= 0);
+check('积分详情有“逛商城”入口', html.indexOf('🏆 逛商城') >= 0);
 check('积分详情有可用余额行', html.indexOf('可用余额') >= 0);
 check('首页模块卡有商城入口', html.indexOf("openShop('home')") >= 0);
 check('类型/稀有度筛选 tab 存在', html.indexOf('data-shop-type=') >= 0 && html.indexOf('data-shop-rarity=') >= 0);
@@ -121,6 +121,7 @@ function runP2(opt) {
       }
     },
     CloudSync: { syncNow: function () { opt.syncCalled = (opt.syncCalled || 0) + 1; } },
+    updatePointsDisplay: function () { opt.pointsDisplayRefreshed = (opt.pointsDisplayRefreshed || 0) + 1; },
     toast: function (m) { toastLog.push(String(m)); },
     switchView: function (n) { viewLog.push(n); sandbox.currentView = n; },
     document: {
@@ -179,7 +180,7 @@ check('史诗稀有度有文字标签', cardLevel.indexOf('shop-rarity-epic') >=
 console.log('\n=== 5. 视图渲染与交互 ===');
 var r2 = runP2({ state: { total: 500, balance: 500 } });
 r2.shop.renderShop();
-check('余额条显示商城标题与余额', r2.elements['shop-balance-slot'].innerHTML.indexOf('🏬 积分商城') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('500 分') >= 0);
+check('余额条显示商城标题与余额', r2.elements['shop-balance-slot'].innerHTML.indexOf('🏆 积分商城') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('500 分') >= 0);
 check('余额条显示等级进度', r2.elements['shop-balance-slot'].innerHTML.indexOf('Lv.3') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('距下一级还差 200 分') >= 0);
 check('商品列表渲染 3 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 3);
 r2.shop.setShopType('theme');
@@ -198,6 +199,7 @@ console.log('\n=== 6. 兑换/装备/反馈 ===');
 var r3 = runP2({ state: { total: 500, balance: 500 } });
 r3.shop.shopBuy('avatar_pixel');
 check('兑换调用 Store.checkout', r3.opt.checkoutCalled === 1);
+check('兑换后刷新积分徽章显示', r3.opt.pointsDisplayRefreshed === 1);
 check('兑换后触发静默云同步', r3.opt.syncCalled === 1);
 check('兑换后全屏庆祝', r3.bodyAppends.count >= 1);
 check('兑换成功 toast 含解锁成功', r3.toastLog.some(function (t) { return t.indexOf('解锁成功') >= 0; }));
