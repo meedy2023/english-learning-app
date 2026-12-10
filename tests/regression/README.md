@@ -43,6 +43,12 @@
 | `verify_cache_buster.js` | TC-053 | 无（Node 纯逻辑） | 抽取真实自检/SW 注册脚本 + BOM 桩，验证注销 SW、只删 HTML 缓存（保留音频）、每版只清一次、透传 sharecode、双份一致；15 断言全绿（BUG-CACHE-001） |
 | `verify_pwa_version_fix.js` | TC-054 | 无（Node 纯逻辑） | 抽取真实 `loadAppVersion`/自愈/`clearAppCache`/SW 注册脚本，验证版本号内嵌优先、死锁消除、sharecode 兜底、清标记重载；19 断言全绿（BUG-CACHE-002） |
 | `verify_shop_theme.js` | TC-055 | 无（Node 纯逻辑） | 抽取真实商城 CSS/稀有度表/入口内联色，验证无橙金跳色、蓝紫渐变统一、稀有度递进、双份一致；40 断言全绿（BUG-UI-001） |
+| `verify_points_display.js` | TC-056/057 | 无（Node 纯逻辑） | 徽章/积分详情显示可用余额、总积分/已兑换标注、兑换后刷新、金杯图标统一；22 断言全绿 |
+| `verify_avatar_p3.js` | TC-058 | 无（Node 纯逻辑） | 抽取真实 `getEquippedAvatar`/`renderAvatarHtml`，验证默认态/装扮渲染/稀有度取色/刷新保持；22 断言全绿 |
+| `verify_points_backup_removed.js` | TC-059 | 无（Node 纯逻辑） | 积分页无备份/导入入口，底层同步函数保留供抽取，双份一致；30 断言全绿 |
+| `verify_top_avatar.js` | TC-060 | 无（Node 纯逻辑） | 顶栏头像换装 glyph/稀有度描边、兑换/切页/启动刷新、积分页无预览；24 断言全绿 |
+| `verify_version_probe.js` | TC-061 | 无（Node 纯逻辑） | version.json 线上探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载；22 断言全绿（BUG-CACHE-003） |
+| `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v338；21 断言全绿（BUG-SETTINGS-001） |
 
 ## 运行方式
 

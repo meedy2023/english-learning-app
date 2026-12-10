@@ -1,11 +1,11 @@
 /**
- * TC-059：积分页移除备份/导入功能，设置页备份保留
+ * TC-059：积分页移除备份/导入功能；设置页数据备份/恢复 UI 亦已移除（TC-062）
  * 依据真实 frontend/index.html 静态校验：
  *  1) showPointsDetail() 函数体内无任何备份/导入入口与提示
  *  2) exportPoints / importPoints 函数定义已移除
- *  3) 设置页「💾 数据备份」的 exportAllData / importAllData 仍完整保留
+ *  3) 设置页「💾 数据备份」UI 与 exportAllData / importAllData 按钮已移除；底层函数保留供同步回归抽取
  *  4) 首次访问提示文案不再引导「导出备份」
- *  5) 双份逐字节一致、纯 LF、版本 v337
+ *  5) 双份逐字节一致、纯 LF、版本 v338
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -46,12 +46,10 @@ console.log('\n=== 场景 3：积分专用备份函数已移除 ===');
 check('无 function exportPoints', HTML.indexOf('function exportPoints') < 0);
 check('无 function importPoints', HTML.indexOf('function importPoints') < 0);
 
-console.log('\n=== 场景 4：设置页数据备份仍保留 ===');
-check('设置页保留「💾 数据备份」标题（且仅 1 处）', (HTML.match(/💾 数据备份/g) || []).length === 1);
-check('设置页保留 exportAllData 按钮（且仅 1 处）', (HTML.match(/onclick="exportAllData\(\)"/g) || []).length === 1);
-check('设置页保留 importAllData 按钮（且仅 1 处）', (HTML.match(/onclick="importAllData\(\)"/g) || []).length === 1);
-check('保留 function exportAllData 定义', HTML.indexOf('function exportAllData') >= 0);
-check('保留 function importAllData 定义', HTML.indexOf('function importAllData') >= 0);
+console.log('\n=== 场景 4：底层同步函数保留供 TC-045~048 抽取（UI 移除见 TC-062）===');
+check('保留 function _syncKeys 定义', HTML.indexOf('function _syncKeys') >= 0);
+check('保留 function exportAllData 定义（同步回归抽取用）', HTML.indexOf('function exportAllData') >= 0);
+check('保留 function importAllData 定义（同步回归抽取用）', HTML.indexOf('function importAllData') >= 0);
 
 console.log('\n=== 场景 5：首次访问提示文案 ===');
 check('首次提示改为「查看详情和兑换徽章」', HTML.indexOf('查看详情和兑换徽章') >= 0);
@@ -59,8 +57,8 @@ check('首次提示不再出现「导出备份」', HTML.indexOf('查看详情�
 
 console.log('\n=== 场景 6：双份一致与版本 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v337', /<meta name="app-version" content="v337">/.test(HTML));
-check('SW 缓存版本 v337', /english-app-v337/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v338', /<meta name="app-version" content="v338">/.test(HTML));
+check('SW 缓存版本 v338', /english-app-v338/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v337 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v338 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v337">
+  <meta name="app-version" content="v338">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -25,7 +25,7 @@
       } catch (e) { return DEFAULT_SC; }
     }
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v337';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v338';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -1574,18 +1574,6 @@
     </div>
 
 
-    <div class="settings-group-title">💾 数据备份</div>
-    <div class="settings-card">
-      <div class="settings-row" style="display:block">
-        <div class="settings-row-title">☁️ 全部数据</div>
-        <div class="settings-row-sub" style="margin-bottom:10px">把积分、学习进度、错词本、设置等打包成一个文件；换设备后用「恢复」一键还原。</div>
-        <div class="settings-actions" style="padding-top:0;padding-bottom:4px">
-          <button class="btn btn-primary" onclick="exportAllData()" style="background:#52c41a;border:none;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px"><span>📦</span> 备份</button>
-          <button class="btn btn-secondary" onclick="importAllData()" style="background:#f6ffed;border:1px solid #b7eb8f;color:#52c41a;display:flex;align-items:center;justify-content:center;gap:6px"><span>🔄</span> 恢复</button>
-        </div>
-      </div>
-    </div>
-
     <div class="settings-group-title">ℹ️ 关于</div>
     <div class="settings-card">
       <div class="settings-row">
@@ -1602,9 +1590,6 @@
         <div class="settings-row-ctl">
           <span class="settings-mini-btn" onclick="clearAppCache()" style="background:#f5f7ff;border:1px solid #e0e6ff;color:#6c63ff">清除缓存</span>
         </div>
-      </div>
-      <div class="settings-row" style="display:block">
-        <div class="settings-row-sub" style="margin-top:0">学习数据保存在本机浏览器中，清除浏览器数据会重置，建议定期备份。</div>
       </div>
     </div>
   </div>
@@ -6569,7 +6554,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v337');
+    u.searchParams.set('_v', 'v338');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

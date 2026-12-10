@@ -31,7 +31,7 @@ print('设置页 active:', ev("document.getElementById('view-settings').classLis
 print('设置页含「账号与云同步」文字:', ev("document.getElementById('view-settings').innerText.indexOf('账号与云同步') >= 0"))
 print('设置页含「登录 / 云同步」文字:', ev("document.getElementById('view-settings').innerText.indexOf('登录 / 云同步') >= 0"))
 print('设置页 openLogin 入口数:', ev("document.querySelectorAll('#view-settings [onclick*=\"openLogin\"]').length"))
-print('设置页仍含「数据备份」:', ev("document.getElementById('view-settings').innerText.indexOf('数据备份') >= 0"))
+print('设置页仍含「数据备份」(应为 False，TC-062):', ev("document.getElementById('view-settings').innerText.indexOf('数据备份') >= 0"))
 
 print()
 print('=== 顶栏 👤 入口仍在 ===')

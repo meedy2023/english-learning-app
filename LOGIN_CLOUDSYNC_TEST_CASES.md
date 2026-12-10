@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v337`。
+> 当前缓存版本：`english-app-v338`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -25,7 +25,8 @@
 | 积分消费 P0/P1/P2 | SHOP-001~003 | TC-040~TC-052 | ✅ `points-shop.js`、商城视图/入口、消费四键白名单、导入合并、等级/余额相关改动 |
 | 积分显示口径 | SHOP-004~005 | TC-056~057 | ✅ 顶栏徽章 `updatePointsDisplay`、`showPointsDetail` 金色卡片、`getSpendablePoints`、兑换后刷新、逛商城按钮/商城页标题图标相关改动 |
 | 头像换装 P3 | SHOP-006、008 | TC-058、TC-060 | ✅ `getEquippedAvatar`、`renderAvatarHtml`、`updateTopAvatar`、商城余额卡头像预览、积分页预览移除、顶栏头像渲染相关改动 |
-| 积分页备份/导入移除 | SHOP-007 | TC-059 | ✅ `showPointsDetail` 区块、`exportPoints`/`importPoints`、首次提示文案、设置页备份保留相关改动 |
+| 积分页备份/导入移除 | SHOP-007 | TC-059 | ✅ `showPointsDetail` 区块、`exportPoints`/`importPoints`、首次提示文案相关改动 |
+| 设置页备份/恢复移除 | SETTINGS-001 | TC-062 | ✅ 设置页「💾 数据备份」分组、`exportAllData`/`importAllData` 按钮、「建议定期备份」文案、关于分组相关改动 |
 | 缓存/版本更新 | CACHE-001~003 | TC-053~054、TC-061 | ✅ `index.html` 自检脚本、`sw.js`、SW 注册、版本标记、`app-version` meta、`loadAppVersion`、`clearAppCache`、`version.json` 线上探针相关改动 |
 | 商城视觉风格 | UI-001 | TC-055 | ✅ 商城 CSS、`SHOP_RARITY` 稀有度色、余额卡/按钮/引导/庆祝动画、商城入口卡配色相关改动 |
 
@@ -93,6 +94,7 @@
 | BUG-SHOP-006 | 商城兑换的头像装扮只在列表显示「装备中」，没有任何可见的头像呈现，用户反馈「兑换的内容无法使用」 | 规格已标注「当前无真实头像/装扮渲染点，顶栏为 emoji 👤」；只写了 `inv_<UID>` 的 equipped 数据，缺渲染层 | P3：新增 `getEquippedAvatar()`（从 `Inventory.equipped('avatar')` 读已装扮，数据存 inv_<UID> 故刷新后保持）+ `renderAvatarHtml()`（稀有度渐变边框 + glyph + 装扮名，未装备回退默认 👤）；商城余额卡与积分详情两处挂载头像预览；新增头像框 CSS；P2 测试桩补 `renderAvatarHtml` 桩；SW v333→v334 | TC-058 |
 | BUG-SHOP-007 | 积分详情页堆积「导出积分/导入积分/数据云备份」入口，页面冗长且与已启用的云同步功能重复，用户要求移除 | 积分页早期设计了本地 JSON 备份/恢复兜底；云登录同步上线后仍保留提示条 + 两组按钮 + 云备份卡，占篇幅且误导用户以为主力备份方式是导出文件 | 删除 `showPointsDetail()` 中备份提示条、导出/导入积分按钮、数据云备份卡共 3 块；删除仅此处引用的 `exportPoints`/`importPoints` 函数；首次访问提示文案「查看详情和导出备份」改为「查看详情和兑换徽章」；设置页「💾 数据备份」的 `exportAllData`/`importAllData` 完整保留；SW v334→v335 | TC-059 |
 | BUG-SHOP-008 | P3 换装后装扮只在商城/积分页的独立卡片里显示，顶栏个人头像仍是默认 👤，用户要求「点击装备后把头像改成装备形象、积分页不再展示装备预览」 | P3 初始实现把装扮渲染到商城余额卡与积分详情页的 `avatar-preview` 卡片，顶栏 `#login-btn` 头像未接入换装数据 | 新增 `updateTopAvatar()`：从 `getEquippedAvatar()` 读装备，把顶栏 `#login-btn` 的 👤 换成装扮 glyph + 稀有度渐变背景/描边，title 标注装扮名与稀有度且保留「点击进入账号与云同步」；`shopBuy`/`shopEquip`/切页/启动初始化均调用以立即刷新与保持；删除积分详情页 `renderAvatarHtml()` 预览块，商城余额卡保留 1 处；SW v335→v336 | TC-060 |
+| BUG-SETTINGS-001 | 设置页仍保留「💾 数据备份」分组（备份/恢复按钮）与「建议定期备份」提示，用户已启用手机号云同步且此前移除积分页备份入口，设置页该入口显得多余且误导 | 设置页早期设计了本地 JSON 全量备份/恢复兜底；云登录自动同步上线后未清理，与「换设备自动同步」心智冲突 | 删除设置页整个「💾 数据备份」分组（分组标题 + 「☁️ 全部数据」卡片 + 备份/恢复按钮）与「关于」卡片里的「建议定期备份」提示行；保留底层 `exportAllData`/`importAllData`/`_syncKeys` 函数供云同步回归（TC-045~048）抽取；SW v337→v338 | TC-062 |
 
 ---
 
@@ -121,7 +123,7 @@
 | TC-017 | autologin 参数自动打开登录页 | 云站点打开 `?autologin=1&sharecode=...` | 页面加载完成 | 自动进入登录视图；`autologin` 参数被清理，`sharecode` 保留 | P0 |
 | TC-018 | 本地开发域名不受影响 | `http://127.0.0.1:8765/index.html` | 点击头像 | `canLogin()` 为 true，正常打开登录页，不触发跳转 | P1 |
 | TC-019 | 登录成功后自动回首页 | 已进入登录页并选好年级；mock SDK 使 `verifyOtp`/数据库操作成功 | 获取验证码 → 输入验证码 → 点击「登录」 | 同步完成后 `currentView==='home'`，首页 active、登录页不再 active，顶栏标题恢复「📚 英语学习」；不展示「已登录」停留页；`loginReturnView` 重置为 `home` | P0 |
-| TC-020 | 设置页无登录内容，顶栏入口保留 | 打开应用 | 点击设置齿轮进入设置页；检查顶栏 👤 | 设置页不含「账号与云同步」「登录 / 云同步」文字，`[onclick*="openLogin"]` 入口数为 0，「数据备份」分组仍在；顶栏 👤 可见、`onclick=openLogin()`，点击可正常进入登录页 | P1 |
+| TC-020 | 设置页无登录内容，顶栏入口保留 | 打开应用 | 点击设置齿轮进入设置页；检查顶栏 👤 | 设置页不含「账号与云同步」「登录 / 云同步」文字，`[onclick*="openLogin"]` 入口数为 0（「数据备份」分组已按 TC-062 移除）；顶栏 👤 可见、`onclick=openLogin()`，点击可正常进入登录页 | P1 |
 | TC-021 | 验证码有效期内可正常登录 | 登录页，已获取验证码 | 获取验证码后立即输入正确验证码点击「登录」 | 验证码框下显示「N 秒内有效」（≤300 且递减）；登录成功并自动跳首页 | P0 |
 | TC-022 | 验证码超过 5 分钟被拒绝 | 已获取验证码；mock `Date.now()` 前进 6 分钟 | 输入验证码点击「登录」 | 停留登录页，`pendingOtp` 被清除；提示元素显示「验证码已过期，请重新获取」；toast 同文案；需重新获取验证码 | P0 |
 | TC-023 | 手机号与验证码不匹配被拒绝 | 已用手机号 A 获取验证码 | 换成手机号 B 点击「登录」 | 停留登录页，提示「请先获取验证码」，不发起云端校验 | P1 |
@@ -179,46 +181,52 @@
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v337、只删 HTML 缓存条目（音频保留）、带 `_v=v337` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
+| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v338、只删 HTML 缓存条目（音频保留）、带 `_v=v338` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
 
 ### 桌面 PWA 版本卡旧修复（v331）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v337` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v337、带 `_v=v337` 且保留 sharecode 重载；④ 标记已 v337 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v337` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
+| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v338` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v338、带 `_v=v338` 且保留 sharecode 重载；④ 标记已 v338 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v338` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
 
-| TC-061 | 缓存死锁：旧 HTML 内嵌版本==本地标记时仍能自愈到最新版 | 设备旧 SW 喂回旧 HTML（内嵌版本=旧值），`__app_ver` 标记恰好等于该旧值，服务端已上线新版本 | `node tests/regression/verify_version_probe.js` | ① `version.json` 存在、双份一致、版本=v337；② 快路径：标记≠内嵌时注销 SW + 重载到线上版本；③ 死锁兜底：标记==内嵌旧版 v336 但线上 v337 时，`fetch version.json`（透传 sharecode + no-store）→ 注销旧 SW + 重载到 v337；④ 桌面 PWA 无 sharecode 时自愈重载与 SW 注册都补默认 sharecode=ECJMTYB3H4；⑤ SW `activate` 清理旧缓存并 `clients.matchAll` 通知 `app-reload`，页面监听后重载；⑥ sw.js 不预缓存 version.json（探针须走网络）；⑦ 双份一致、内嵌/SW 均 v337、纯 LF；22 断言全 PASS | P0 |
+| TC-061 | 缓存死锁：旧 HTML 内嵌版本==本地标记时仍能自愈到最新版 | 设备旧 SW 喂回旧 HTML（内嵌版本=旧值），`__app_ver` 标记恰好等于该旧值，服务端已上线新版本 | `node tests/regression/verify_version_probe.js` | ① `version.json` 存在、双份一致、版本=v338；② 快路径：标记≠内嵌时注销 SW + 重载到线上版本；③ 死锁兜底：标记==内嵌旧版 v336 但线上 v338 时，`fetch version.json`（透传 sharecode + no-store）→ 注销旧 SW + 重载到 v338；④ 桌面 PWA 无 sharecode 时自愈重载与 SW 注册都补默认 sharecode=ECJMTYB3H4；⑤ SW `activate` 清理旧缓存并 `clients.matchAll` 通知 `app-reload`，页面监听后重载；⑥ sw.js 不预缓存 version.json（探针须走网络）；⑦ 双份一致、内嵌/SW 均 v338、纯 LF；22 断言全 PASS | P0 |
+
+### 设置页备份/恢复移除（v338）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-062 | 设置页无备份/恢复数据入口 | 设置页早期含「💾 数据备份」分组与云同步已启用 | `node tests/regression/verify_settings_backup_removed.js` | ① `view-settings` 区块无「💾 数据备份」「☁️ 全部数据」「打包成一个文件」文案，无 `exportAllData()`/`importAllData()` 按钮、无「建议定期备份」提示；② 全页无「💾 数据备份」残留；③「ℹ️ 关于」分组的教材版本/应用版本/清除缓存完整保留；④ `view-settings` div 开闭标签平衡；⑤ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供 TC-045~048 抽取；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v338；21 断言全 PASS | P2 |
 
 ### 商城视觉风格（v332）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-055 | 商城配色与应用蓝紫渐变白底风一致 | 商城 CSS/JS 已被改为橙紫游戏化配色 | `node tests/regression/verify_shop_theme.js` | ① 商城 CSS 不含 `#ff7a45/#ffb020/#ffd591/#d48806/#b57a08/#8b4fc9/#9b8cff` 等跳色；② 余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章用 `#4f9fff→#6c63ff`；③ 卡片 16px 圆角白底 + 统一阴影，装备态浅蓝底；④ 稀有度四档灰→蓝→紫→深靛紫且 CSS 与 JS 表同步；⑤ 差额引导/积分详情入口/首页商城卡用应用蓝紫；⑥ SW v337 + 内嵌 v337 + 双份一致纯 LF；40 断言全 PASS | P1 |
+| TC-055 | 商城配色与应用蓝紫渐变白底风一致 | 商城 CSS/JS 已被改为橙紫游戏化配色 | `node tests/regression/verify_shop_theme.js` | ① 商城 CSS 不含 `#ff7a45/#ffb020/#ffd591/#d48806/#b57a08/#8b4fc9/#9b8cff` 等跳色；② 余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章用 `#4f9fff→#6c63ff`；③ 卡片 16px 圆角白底 + 统一阴影，装备态浅蓝底；④ 稀有度四档灰→蓝→紫→深靛紫且 CSS 与 JS 表同步；⑤ 差额引导/积分详情入口/首页商城卡用应用蓝紫；⑥ SW v338 + 内嵌 v338 + 双份一致纯 LF；40 断言全 PASS | P1 |
 
 ### 积分显示口径统一（v334）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-056 | 顶栏徽章与积分详情统一显示可用余额 | 总积分 1786、已兑换 960，可用余额 826；商城已就绪 | `node tests/regression/verify_points_display.js` | ① 顶栏徽章显示「🏆 826分」而非总积分 1786；② 余额变化后徽章实时刷新；③ 商城未就绪时回退显示总积分；④ 积分详情金色卡片主数字为可用积分 826，小字标注「总积分 1786 · 已兑换 960」；⑤ 余额行文案为「当前可用余额 826 分，可在商城兑换」且保留「总积分用于等级，不影响兑换」；⑥ 兑换成功后调用 `updatePointsDisplay` 同步刷新徽章，同时仍渲染商城并静默云同步；⑦ 双份一致、内嵌 v337、SW v337；19 断言全 PASS | P0 |
+| TC-056 | 顶栏徽章与积分详情统一显示可用余额 | 总积分 1786、已兑换 960，可用余额 826；商城已就绪 | `node tests/regression/verify_points_display.js` | ① 顶栏徽章显示「🏆 826分」而非总积分 1786；② 余额变化后徽章实时刷新；③ 商城未就绪时回退显示总积分；④ 积分详情金色卡片主数字为可用积分 826，小字标注「总积分 1786 · 已兑换 960」；⑤ 余额行文案为「当前可用余额 826 分，可在商城兑换」且保留「总积分用于等级，不影响兑换」；⑥ 兑换成功后调用 `updatePointsDisplay` 同步刷新徽章，同时仍渲染商城并静默云同步；⑦ 双份一致、内嵌 v338、SW v338；19 断言全 PASS | P0 |
 | TC-057 | 商城图标全部与金杯图示一致 | 积分详情按钮/商城页标题/首页商城卡使用 `🏬` 图标，手机渲染成彩色礼盒 | `node tests/regression/verify_points_display.js` + `node tests/regression/verify_shop_ui_p2.js` | ① 逛商城按钮文案为「🏆 逛商城 · 用积分兑换徽章」；② 商城余额卡标题/视图标题/首页商城卡共 3 处为「🏆 积分商城」，全页无残留 `🏬`；③ P2 测试桩图标断言同步为 `🏆`，43 断言全 PASS；④ 双份 index.html 逐字节一致、纯 LF；verify_points_display 21 断言全 PASS | P1 |
 
 ### 头像换装 P3（v334）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-058 | 兑换的头像装扮真实可见且刷新保持 | 已装备 avatar 类装扮（如 avatar_hero 史诗 / avatar_unicorn 传说） | `node tests/regression/verify_avatar_p3.js` | ① 未装备显示默认 👤 + 引导文案；② 装备后渲染 glyph + 稀有度渐变边框 + 装扮名 + 稀有度标签；③ 数据取自 `Inventory.equipped('avatar')`（inv_<UID>），模拟刷新后仍渲染已装备装扮；④ 非 avatar 类/无效 id 回退默认且不抛错；⑤ 商城余额卡与积分详情两处挂载 `renderAvatarHtml()`；⑥ 双份一致纯 LF、内嵌 v337、SW v337；21 断言全 PASS | P0 |
+| TC-058 | 兑换的头像装扮真实可见且刷新保持 | 已装备 avatar 类装扮（如 avatar_hero 史诗 / avatar_unicorn 传说） | `node tests/regression/verify_avatar_p3.js` | ① 未装备显示默认 👤 + 引导文案；② 装备后渲染 glyph + 稀有度渐变边框 + 装扮名 + 稀有度标签；③ 数据取自 `Inventory.equipped('avatar')`（inv_<UID>），模拟刷新后仍渲染已装备装扮；④ 非 avatar 类/无效 id 回退默认且不抛错；⑤ 商城余额卡与积分详情两处挂载 `renderAvatarHtml()`；⑥ 双份一致纯 LF、内嵌 v338、SW v338；21 断言全 PASS | P0 |
 
 ### 积分页备份/导入移除（v335）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-059 | 积分页无备份/导入入口，设置页备份保留 | 积分详情页已移除备份区块；设置页数据备份正常 | `node tests/regression/verify_points_backup_removed.js` | ① `showPointsDetail()` 函数体内无 `exportPoints`/`importPoints`/`exportAllData`/`importAllData` 调用，无「导出积分/导入积分/数据云备份/备份全部数据/恢复数据/建议定期导出备份/导出备份」文案，无 `#fff7e6`/`#ffd591` 提示色；② 保留逛商城入口、可用余额说明、学习统计（头像预览已移到顶栏头像，积分页不再展示）；③ 无 `function exportPoints`/`function importPoints` 定义；④ 设置页「💾 数据备份」标题与 `exportAllData`/`importAllData` 按钮及定义各保留 1 处；⑤ 首次提示改为「查看详情和兑换徽章」且无「导出备份」；⑥ 双份逐字节一致、纯 LF、内嵌 v337、SW v337；32 断言全 PASS | P2 |
+| TC-059 | 积分页无备份/导入入口，底层同步函数保留 | 积分详情页已移除备份区块 | `node tests/regression/verify_points_backup_removed.js` | ① `showPointsDetail()` 函数体内无 `exportPoints`/`importPoints`/`exportAllData`/`importAllData` 调用，无「导出积分/导入积分/数据云备份/备份全部数据/恢复数据/建议定期导出备份/导出备份」文案，无 `#fff7e6`/`#ffd591` 提示色；② 保留逛商城入口、可用余额说明、学习统计（头像预览已移到顶栏头像，积分页不再展示）；③ 无 `function exportPoints`/`function importPoints` 定义；④ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供同步回归抽取（设置页 UI 移除见 TC-062）；⑤ 首次提示改为「查看详情和兑换徽章」且无「导出备份」；⑥ 双份逐字节一致、纯 LF、内嵌 v338、SW v338；30 断言全 PASS | P2 |
 
 ### 顶栏头像换装（v336）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-060 | 顶栏个人头像显示装备形象，积分页不展示预览 | 已装备 avatar 类装扮（如 avatar_hero 史诗 🦸） | `node tests/regression/verify_top_avatar.js` | ① 未装备时顶栏 `#login-btn` 为 👤、title「账号与云同步」、默认背景；② 装备后顶栏头像变装扮 glyph，title 含装扮名+稀有度且保留登录入口提示，背景稀有度渐变+描边；③ 无效 id/非 avatar 类回退默认不抛错；④ `shopBuy`/`shopEquip`/切页/启动均调用 `updateTopAvatar` 即时刷新与刷新后保持，`#login-btn` 点击仍是 `openLogin()`；⑤ 积分详情页无 `renderAvatarHtml`/`avatar-preview`，商城余额卡保留 1 处；⑥ 双份一致、纯 LF、内嵌 v337、SW v337；24 断言全 PASS | P1 |
+| TC-060 | 顶栏个人头像显示装备形象，积分页不展示预览 | 已装备 avatar 类装扮（如 avatar_hero 史诗 🦸） | `node tests/regression/verify_top_avatar.js` | ① 未装备时顶栏 `#login-btn` 为 👤、title「账号与云同步」、默认背景；② 装备后顶栏头像变装扮 glyph，title 含装扮名+稀有度且保留登录入口提示，背景稀有度渐变+描边；③ 无效 id/非 avatar 类回退默认不抛错；④ `shopBuy`/`shopEquip`/切页/启动均调用 `updateTopAvatar` 即时刷新与刷新后保持，`#login-btn` 点击仍是 `openLogin()`；⑤ 积分详情页无 `renderAvatarHtml`/`avatar-preview`，商城余额卡保留 1 处；⑥ 双份一致、纯 LF、内嵌 v338、SW v338；24 断言全 PASS | P1 |
 
 ### 发布与目录绑定（v326）
 
@@ -261,7 +269,8 @@
 - `verify_shop_theme.js`：商城配色一致性 Node 单测（TC-055），抽取真实商城 CSS/稀有度表/入口内联色，校验无跳色、蓝紫统一、双份一致，40 断言全绿。
 - `verify_points_display.js`：积分显示口径统一 Node 单测（TC-056~057），抽取真实 `getSpendablePoints`/`updatePointsDisplay`/`shopBuy` 片段 + 最小 DOM 桩，校验徽章与卡片显示可用余额、标注总积分/已兑换、兑换后刷新、逛商城按钮/商城页标题金杯图标且无残留 🏬，21 断言全绿（并补 updateTopAvatar 桩）。
 - `verify_avatar_p3.js`：头像换装 P3 Node 单测（TC-058），抽取真实 `getEquippedAvatar`/`renderAvatarHtml` 函数 + 最小 PointsShop 桩，校验默认态/装扮渲染/稀有度取色/刷新保持/异常回退/商城卡保留且积分页移除，22 断言全绿。
-- `verify_points_backup_removed.js`：积分页备份/导入移除 Node 单测（TC-059），静态校验真实 `showPointsDetail` 函数体无备份入口与文案、`exportPoints`/`importPoints` 已删除、设置页备份仍保留、首次提示文案更新、双份一致与版本，32 断言全绿。
+- `verify_points_backup_removed.js`：积分页备份/导入移除 Node 单测（TC-059），静态校验真实 `showPointsDetail` 函数体无备份入口与文案、`exportPoints`/`importPoints` 已删除、底层同步函数保留供抽取、首次提示文案更新、双份一致与版本，30 断言全绿。
+- `verify_settings_backup_removed.js`：设置页备份/恢复移除 Node 单测（TC-062），静态校验 `view-settings` 无备份/恢复入口与误导文案、关于分组完整、div 平衡、底层函数保留、双份一致与版本 v338，21 断言全绿。
 - `verify_top_avatar.js`：顶栏头像换装 Node 单测（TC-060），抽取真实 `getEquippedAvatar`/`renderAvatarHtml`/`updateTopAvatar` 函数 + 最小 DOM 桩，校验默认态/装备 glyph/稀有度描边/异常回退/换装兑换切页启动刷新/积分页无预览商城卡保留，24 断言全绿。
 - `verify_version_probe.js`：缓存死锁修复 Node 单测（TC-061），抽取真实自愈脚本/SW 注册/SW activate + 最小桩，校验 version.json 探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载，22 断言全绿。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
@@ -271,7 +280,7 @@
 
 1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
 2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
-3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-061 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）；涉及商城 UI/入口/兑换时必跑 `node tests/regression/verify_shop_ui_p2.js`（TC-049~052 必须为 PASS）；涉及缓存/版本更新时必跑 `node tests/regression/verify_cache_buster.js`（TC-053 必须为 PASS）。 涉及桌面 PWA 版本/版本号显示时必跑 `node tests/regression/verify_pwa_version_fix.js`（TC-054 必须为 PASS）。 涉及商城配色/视觉风格时必跑 `node tests/regression/verify_shop_theme.js`（TC-055 必须为 PASS）。 涉及积分徽章/详情显示口径/逛商城图标时必跑 `node tests/regression/verify_points_display.js`（TC-056~057 必须为 PASS）。 涉及头像换装/装扮渲染时必跑 `node tests/regression/verify_avatar_p3.js`（TC-058 必须为 PASS）。 涉及积分页备份/导入入口时必跑 `node tests/regression/verify_points_backup_removed.js`（TC-059 必须为 PASS）。 涉及顶栏头像换装时必跑 `node tests/regression/verify_top_avatar.js`（TC-060 必须为 PASS）。 涉及缓存死锁/版本探针/SW 注册时必跑 `node tests/regression/verify_version_probe.js`（TC-061 必须为 PASS）。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-062 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）；涉及商城 UI/入口/兑换时必跑 `node tests/regression/verify_shop_ui_p2.js`（TC-049~052 必须为 PASS）；涉及缓存/版本更新时必跑 `node tests/regression/verify_cache_buster.js`（TC-053 必须为 PASS）。 涉及桌面 PWA 版本/版本号显示时必跑 `node tests/regression/verify_pwa_version_fix.js`（TC-054 必须为 PASS）。 涉及商城配色/视觉风格时必跑 `node tests/regression/verify_shop_theme.js`（TC-055 必须为 PASS）。 涉及积分徽章/详情显示口径/逛商城图标时必跑 `node tests/regression/verify_points_display.js`（TC-056~057 必须为 PASS）。 涉及头像换装/装扮渲染时必跑 `node tests/regression/verify_avatar_p3.js`（TC-058 必须为 PASS）。 涉及积分页备份/导入入口时必跑 `node tests/regression/verify_points_backup_removed.js`（TC-059 必须为 PASS）。 涉及顶栏头像换装时必跑 `node tests/regression/verify_top_avatar.js`（TC-060 必须为 PASS）。 涉及缓存死锁/版本探针/SW 注册时必跑 `node tests/regression/verify_version_probe.js`（TC-061 必须为 PASS）。 涉及设置页备份/恢复入口时必跑 `node tests/regression/verify_settings_backup_removed.js`（TC-062 必须为 PASS）。
 4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
 5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
 6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。
