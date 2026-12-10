@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v328`。
+> 当前缓存版本：`english-app-v330`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -22,7 +22,8 @@
 | 发布与目录绑定 | PUBLISH-001 | TC-013、TC-034、TC-036~037 | ✅ 每次发布 |
 | 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
 | 回归脚本维护 | TEST-001 | TC-038、TC-044 | ✅ 新增/修改回归脚本、脚本入库时 |
-| 积分消费 P0/P1 | SHOP-001~002 | TC-040~TC-048 | ✅ `points-shop.js`、`Points.earn`、消费四键白名单、导入合并、等级/余额相关改动 |
+| 积分消费 P0/P1/P2 | SHOP-001~003 | TC-040~TC-052 | ✅ `points-shop.js`、商城视图/入口、消费四键白名单、导入合并、等级/余额相关改动 |
+| 缓存/版本更新 | CACHE-001 | TC-053 | ✅ `index.html` 自检脚本、`sw.js`、SW 注册、版本标记相关改动 |
 
 ---
 
@@ -78,6 +79,8 @@
 | BUG-SHOP-001 | 若消费直接扣 `points_<UID>.total`，会导致等级/`player_profile.xp` 回退；若消费数据用 `points_` 前缀，离线导入「取大值合并」会把已扣积分回滚；写流水/背包中途失败会「扣了钱没发货」 | `total` 同时承担等级依据与可花费余额两种角色；导入逻辑对 `points_` 取大值；三步写入无事务 | 新增 `frontend/points-shop.js` 独立领域层：只读 `total`、只写 `wallet_<UID>.spent`，余额 `total−spent` 现算；新前缀 `wallet_/inv_/ledger_/voucher_`；`checkout` 三步写入内存快照 + 异常回滚；`orderId=UID:itemId` 幂等；依赖注入不引用任何全局 | TC-040~TC-043 |
 | BUG-SYNC-001 | 换设备手机号登录成功后，云端积分/进度被新设备的空本机数据覆盖 | `USER_ID` 每台设备随机生成，`META_KEY = 'cloudsync_meta_' + USER_ID` 也随之不同；新设备无指纹时 `meta.hash` 为 `undefined`，`localChanged = meta.hash !== localHash` 恒为 `true`，`syncNow()` 走 push 分支 | 方案 A：`syncNow()` 在云端非空且 `!meta.hash` 时直接 `doApply(r.data.data)` 拉云端快照并写指纹，后续同步恢复常规判向；双份 `index.html`，SW v327→v328 | TC-045 |
 | BUG-SHOP-002 | 消费四键不进同步白名单会换设备丢失；离线导入若沿用 `points_` 取大值或整块覆盖，会回滚已扣积分、丢失已购装扮/券 | `_syncKeys()` 只白名单老前缀；`importAllData()` 对 `points_` 取大值、其余整块覆盖，且备份 UID 与当前 UID 不同 | P1：`_syncKeys()` 增加 `wallet_/inv_/ledger_/voucher_`（不含 `shop_device_id`）；导入时四键走专用合并——ledger 按 orderId 并集、spent 由流水重算、inv owned 并集/equipped 取新、voucher 核销态优先；points_ 保持原取大值逻辑 | TC-046~TC-048 |
+| BUG-SHOP-003 | 若复用积分详情的脆弱子视图机制做商城，返回会串台；余额不足只写“积分不足”会打击学习动机；兑换后无反馈/不同步会以为没生效 | 原积分详情借用 learn 视图靠 `_pointsPrevSub` 恢复；无独立商城视图、无购买反馈链路 | P2：新建独立 `view-shop`（与 login/settings 平级）；积分详情与首页各加入口；风格 B 游戏化徽章卡（稀有度双通道、等级条、四种商品状态）；余额不足只显示“再攒 N 分就能解锁”+进度+按得分排序的直达学习入口；兑换走 `Store.checkout` → 庆祝动效 → 静默云同步 → 重绘；装备走 `Inventory.equip` | TC-049~TC-052 |
+| BUG-CACHE-001 | 用户清除浏览器缓存后刷新，仍看到旧版页面（无商城入口），积分显示旧值 | WorkBuddy 站点裸请求 `sw.js` 不带 sharecode 返回「链接不完整」HTML，SW 注册失败；旧 SW 缓存持续喂旧 HTML，普通清缓存清不到 SW 层 | HTML head 启动自检：localStorage `__app_ver` 标记保证每版只清一次，注销全部 SW + 只删 HTML 缓存条目（保留音频），带 `_v` 重载走网络；SW 注册 URL 透传 sharecode/_v；加禁缓存 meta；SW v329→v330。修脚本时发现 Promise 链里 `c` 作用域错误导致缓存未删，一并修正 | TC-053 |
 
 ---
 
@@ -151,6 +154,21 @@
 | TC-047 | 跨设备导入合并，余额不被回滚 | 本机 total=800/spent=200/流水 1 条；备份 UID 不同、total=500/spent=999/流水 2 条（含重复 orderId） | 运行 `verify_shop_sync_p1.js` 场景 2 | ledger 按 orderId 去重剩 2 条；`wallet.spent=420`（流水重算，不是 999）；`points.total=800` 不被回滚；`inv.owned` 并集、`equipped` 取 updatedAt 新者；voucher 已核销态优先且新券按 id 并入；备份键迁移到当前 UID | P0 |
 | TC-048 | 老备份与损坏数据容错 | 双方都无流水但 `wallet.spent=200`；或 wallet/ledger/inv/voucher 为非法 JSON | 运行 `verify_shop_sync_p1.js` 场景 3/4 | 无流水时保留 spent=200 而不是清零；非法 JSON 按空态处理，导入整体不抛异常；16 断言全 PASS | P1 |
 
+### 积分商城 P2（独立视图 + 风格 B）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-049 | 商城独立视图与入口挂载 | 新版 `index.html` | 检查 `view-shop`、`points-shop.js` 加载、积分详情「🏬 逛商城」、首页商城卡、`sw.js` 预缓存 | 商城为独立视图，不与积分弹窗共用 `_pointsPrevSub`；积分详情显示「可用余额」与逛商城按钮；首页模块网格末位是商城卡；SW v329 且预缓存 `points-shop.js` | P0 |
+| TC-050 | 等级条与商品四状态 | mock 余额 500、含 common/epic/legendary 商品 | `node tests/regression/verify_shop_ui_p2.js` 场景 3/4 | 等级阈值 0/100/6000 对应 Lv.1/2/7；余额条显示 Lv 与「距下一级还差 N 分」；商品卡有普通/史诗文字标签 + 左边框色；可兑换/余额不足半透明/已装备禁用/已拥有可装备/等级不足禁用均正确 | P0 |
+| TC-051 | 余额不足引导不写“积分不足” | 商品 200 分、余额 50 分、连续学习 7 天 | 运行 `verify_shop_ui_p2.js` 引导与卡片断言 | 显示「再攒 150 分就能解锁」+ 差额进度条 + streak；入口按单次得分降序取前三条（测验满分 +10 在首位）；点击「测验满分」直达 quiz 视图；全页面与 P2 代码无「积分不足」字样 | P0 |
+| TC-052 | 兑换/装备/庆祝/静默同步闭环 | mock `Store.checkout` 成功与 `insufficient` 分支 | 运行 `verify_shop_ui_p2.js` 场景 6 | 成功：调用 checkout 一次、触发静默 `syncNow` 一次、出现全屏徽章庆祝、toast 含「解锁成功」、列表重绘；余额不足：不调用云同步、toast 用「再攒 N 分」；装备调用 `Inventory.equip` 且 toast 含「已装备」；42 断言全 PASS | P0 |
+
+### 缓存强制更新（v330）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v330、只删 HTML 缓存条目（音频保留）、带 `_v=v330` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
+
 ### 发布与目录绑定（v326）
 
 | 用例 ID | 场景 | 前置条件 | 操作 | 预期结果 | 优先级 |
@@ -186,6 +204,9 @@
 - `verify_points_shop_p0.js`：P0 领域层 Node 单测（TC-040~TC-044），无 CDP/服务依赖，直接 `node tests/regression/verify_points_shop_p0.js`。
 - `verify_new_device_first_login.js`：换设备首次登录同步方向 Node 单测（TC-045），抽取真实源码 + mock SDK，BUG-SYNC-001 已修复，9 断言全绿。
 - `verify_shop_sync_p1.js`：P1 白名单与导入合并 Node 单测（TC-046~048），抽取真实 `_syncKeys`/合并代码，16 断言全绿。
+- `verify_shop_ui_p2.js`：P2 商城 UI Node 单测（TC-049~052），抽取真实商城代码块 + 最小 DOM 桩，42 断言全绿。
+- `verify_cache_buster.js`：缓存强制更新 Node 单测（TC-053），抽取真实自检/SW 注册脚本 + BOM 桩，15 断言全绿。
+- `verify_shop_sync_p1.js`：P1 白名单与导入合并 Node 单测（TC-046~048），抽取真实 `_syncKeys`/合并代码，16 断言全绿。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
 - `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
 
@@ -193,7 +214,7 @@
 
 1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
 2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
-3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-048 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-053 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）；涉及商城 UI/入口/兑换时必跑 `node tests/regression/verify_shop_ui_p2.js`（TC-049~052 必须为 PASS）；涉及缓存/版本更新时必跑 `node tests/regression/verify_cache_buster.js`（TC-053 必须为 PASS）。
 4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
 5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
 6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。

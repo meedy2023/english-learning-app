@@ -39,6 +39,8 @@
 | `verify_points_shop_p0.js` | TC-040~044 | 无（Node 纯逻辑） | 积分消费领域层 43 断言：链路隔离/幂等/余额/异常分支/回滚/损坏数据容错 |
 | `verify_new_device_first_login.js` | TC-045 | 无（Node 纯逻辑） | 抽取 `index.html` 真实 `_syncKeys`/`CloudSync` 源码 + mock SDK，验证新设备首次登录 pull/push 方向；9 断言全绿（BUG-SYNC-001 已修复） |
 | `verify_shop_sync_p1.js` | TC-046~048 | 无（Node 纯逻辑） | 抽取真实 `_syncKeys`/导入合并代码，验证消费四键白名单、ledger 去重、spent 流水重算、inv/voucher 合并与容错；16 断言全绿 |
+| `verify_shop_ui_p2.js` | TC-049~052 | 无（Node 纯逻辑） | 抽取真实 P2 商城代码块 + 最小 DOM 桩，验证独立视图/入口、等级条、四状态、再攒引导、兑换/装备/庆祝/同步闭环；42 断言全绿 |
+| `verify_cache_buster.js` | TC-053 | 无（Node 纯逻辑） | 抽取真实自检/SW 注册脚本 + BOM 桩，验证注销 SW、只删 HTML 缓存（保留音频）、每版只清一次、透传 sharecode、双份一致；15 断言全绿（BUG-CACHE-001） |
 
 ## 运行方式
 
@@ -53,6 +55,8 @@ py -3 verify_publish_sync.py           # 文件校验：无外部依赖
 node verify_points_shop_p0.js          # 积分消费 P0：Node 纯逻辑，无 CDP/服务依赖
 node verify_new_device_first_login.js  # 换设备首次登录同步方向：Node 纯逻辑（TC-045）
 node verify_shop_sync_p1.js            # P1 白名单与导入合并：Node 纯逻辑（TC-046~048）
+node verify_shop_ui_p2.js              # P2 商城 UI：Node 纯逻辑（TC-049~052）
+node verify_cache_buster.js            # 缓存强制更新：Node 纯逻辑（TC-053）
 ```
 
 脚本输出中带 `PASS` / `FAIL` 结论或关键指标，详细判定标准见 `LOGIN_CLOUDSYNC_TEST_CASES.md` 对应用例。
