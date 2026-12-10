@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v339 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v340 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v339">
+  <meta name="app-version" content="v340">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -24,8 +24,37 @@
         return sc || DEFAULT_SC;
       } catch (e) { return DEFAULT_SC; }
     }
+
+    // ===== 单入口归一（BUG-ENTRY-001）=====
+    // 两个入口（GitHub Pages / WorkBuddy 官方站点）各自维护独立 localStorage，导致同一用户在
+    // 一处登录（账号/积分/装扮/云同步）在另一处读不到，表现为“登录账号和云同步异常”。
+    // 这里把任何非官方域名的访问无感跳转到 WorkBuddy 唯一入口（固定带 sharecode），全站只保留
+    // 一份数据；GitHub Pages 仍保留 mp3 静态资源作为音频 CDN，仅 index.html 不再作为应用入口。
+    // 说明：判断用 location.hostname（vm 回归桩里为 undefined → 自动跳过，兼容离线静态测试）；
+    //       127.0.0.1/localhost 为本地开发与 CDP 自动化放行；file: 本地打开放行。
+    try {
+      var _host = location.hostname;
+      if (typeof _host === 'string') {
+        var _h = _host.toLowerCase();
+        var _proto = (location.protocol || '').toLowerCase();
+        var _official = _h === 'english-learning-ket.app.workbuddy.host';
+        var _localDev = _h === '127.0.0.1' || _h === 'localhost' || _h === '0.0.0.0';
+        if (!_official && !_localDev && _proto !== 'file:') {
+          var _cur = new URL(location.href);
+          var _dest = new URL('https://english-learning-ket.app.workbuddy.host/');
+          _dest.searchParams.set('sharecode', DEFAULT_SC);
+          ['grade', 'view', '_v'].forEach(function (_k) {
+            var _val = _cur.searchParams.get(_k);
+            if (_val) _dest.searchParams.set(_k, _val);
+          });
+          location.replace(_dest.toString());
+          return;
+        }
+      }
+    } catch (e) {}
+
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v339';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v340';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -6550,7 +6579,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v339');
+    u.searchParams.set('_v', 'v340');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

@@ -4,7 +4,7 @@
  *   1. 首次进入（无标记）：注销全部 SW、只删 HTML 缓存条目（保留音频）、写标记、带 _v 重载
  *   2. 再次进入（标记已写）：直接跳过，不清缓存不重载（避免每次打开都清）
  *   3. SW 注册 URL 带当前查询串（sharecode/_v 透传），解决裸 sw.js 返回 HTML 的问题
- *   4. 双份文件一致 + SW 版本 v339
+ *   4. 双份文件一致 + SW 版本 v340
  *   5. HTML 含禁缓存 meta
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
@@ -38,7 +38,7 @@ console.log('=== 场景 1：首次进入（无标记）===');
   const htmlReq = (p) => ({ url: 'https://x.app.workbuddy.host' + p });
   function makeSandbox() {
     const sandbox = {
-      document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v339'; } } : null; } },
+      document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v340'; } } : null; } },
       localStorage: {
         getItem(k) { return k === '__app_ver' ? state.flag : null; },
         setItem(k, v) { if (k === '__app_ver') state.flag = v; }
@@ -71,7 +71,7 @@ console.log('=== 场景 1：首次进入（无标记）===');
       URL: URL,
       URLSearchParams: URLSearchParams,
       sessionStorage: { getItem() { return null; }, setItem() {} },
-      fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v339' }); } }); },
+      fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v340' }); } }); },
       Promise: Promise,
       setTimeout(fn, ms) { state.timer = { fn, ms }; },
       console: console
@@ -85,23 +85,23 @@ console.log('=== 场景 1：首次进入（无标记）===');
   // 等微任务 + 触发定时器兜底
   setTimeout(() => {
     check('注销全部 SW（>=1）', state.unregistered >= 1);
-    check('标记写入 v339', state.flag === 'v339');
+    check('标记写入 v340', state.flag === 'v340');
     check('删除 HTML 缓存条目（index.html + / + 带sharecode根）', state.deletedHtml.length >= 2);
     check('保留音频缓存（未删 mp3）', state.deletedAudio.length === 0);
-    check('重载带 _v=v339 且保留 sharecode', state.replaced.length >= 1 && /_v=v339/.test(state.replaced[0]) && /sharecode=ECJMTYB3H4/.test(state.replaced[0]));
+    check('重载带 _v=v340 且保留 sharecode', state.replaced.length >= 1 && /_v=v340/.test(state.replaced[0]) && /sharecode=ECJMTYB3H4/.test(state.replaced[0]));
     check('兜底定时器 800ms 存在', state.timer && state.timer.ms === 800);
 
     console.log('=== 场景 2：再次进入（标记已写）===');
     (function () {
       const st2 = { unregistered: 0, deleted: 0, replaced: [] };
       const sb = {
-        localStorage: { getItem(k) { return k === '__app_ver' ? 'v339' : null; }, setItem() { throw new Error('不应重写标记'); } },
-        document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v339'; } } : null; } },
+        localStorage: { getItem(k) { return k === '__app_ver' ? 'v340' : null; }, setItem() { throw new Error('不应重写标记'); } },
+        document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v340'; } } : null; } },
         navigator: { serviceWorker: { getRegistrations() { st2.unregistered++; return Promise.resolve([]); } } },
         caches: { keys() { st2.deleted++; return Promise.resolve([]); } },
         URL: URL, URLSearchParams: URLSearchParams, Promise: Promise, setTimeout(fn, ms) {}, console: console,
         sessionStorage: { getItem() { return null; }, setItem() {} },
-        fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v339' }); } }); }
+        fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v340' }); } }); }
       };
       sb.location = { href: 'https://x/?sharecode=X', search: '?sharecode=X', replace(t) { st2.replaced.push(t); } };
       sb.window = sb;
@@ -116,7 +116,7 @@ console.log('=== 场景 1：首次进入（无标记）===');
       const st3 = { urls: [] };
       const sb = {
         navigator: { serviceWorker: { register(u) { st3.urls.push(u); return Promise.resolve({ update: () => Promise.resolve() }); } } },
-        location: { search: '?sharecode=ECJMTYB3H4&_v=v339', href: 'https://x/?sharecode=ECJMTYB3H4', replace() {} },
+        location: { search: '?sharecode=ECJMTYB3H4&_v=v340', href: 'https://x/?sharecode=ECJMTYB3H4', replace() {} },
         URLSearchParams: URLSearchParams, URL: URL,
         addEventListener(ev, fn) { if (ev === 'load') sb.__load = fn; },
         console: { warn() {} }, Promise: Promise
@@ -124,13 +124,13 @@ console.log('=== 场景 1：首次进入（无标记）===');
       sb.window = sb;
       vm.runInContext(swSrc, vm.createContext(sb));
       sb.__load();
-      check('SW URL 带 sharecode + _v', st3.urls.length === 1 && /sw\.js\?sharecode=ECJMTYB3H4&_v=v339/.test(st3.urls[0]));
+      check('SW URL 带 sharecode + _v', st3.urls.length === 1 && /sw\.js\?sharecode=ECJMTYB3H4&_v=v340/.test(st3.urls[0]));
     })();
 
     console.log('=== 场景 4：静态一致性 ===');
     check('index 双份一致', fs.readFileSync('frontend/index.html','utf8') === fs.readFileSync('docs/index.html','utf8'));
     check('sw 双份一致', fs.readFileSync('frontend/sw.js','utf8') === fs.readFileSync('docs/sw.js','utf8'));
-    check('SW 版本 v339', /english-app-v339/.test(fs.readFileSync('frontend/sw.js','utf8')));
+    check('SW 版本 v340', /english-app-v340/.test(fs.readFileSync('frontend/sw.js','utf8')));
     check('HTML 含禁缓存 meta', /Cache-Control.*no-store/.test(html));
     check('全部文件纯 LF', ['frontend/index.html','docs/index.html','frontend/sw.js','docs/sw.js'].every(f => !fs.readFileSync(f).includes(Buffer.from('\r\n'))));
 

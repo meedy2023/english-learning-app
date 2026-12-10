@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v339';
+const CACHE = 'english-app-v340';
 const ASSETS = [
   './',
   './index.html',
