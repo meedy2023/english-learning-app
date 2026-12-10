@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v326`。
+> 当前缓存版本：`english-app-v327`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -17,7 +17,7 @@
 | 登录页布局 | LOGIN-007~009、020 | TC-009、TC-010、TC-027、TC-028 | ✅ 登录页 CSS / 按钮改动 |
 | 自动同步 | LOGIN-011~012 | TC-012 | ✅ 云同步 / localStorage 键改动 |
 | 缓存更新 | LOGIN-010 | TC-011 | ✅ 每次发布 |
-| 首屏性能 | PERF-001 | TC-029~033 | ✅ head/body 脚本或骨架相关改动 |
+| 首屏性能 | PERF-001~002 | TC-029~033、TC-039 | ✅ head/body 脚本、骨架、api-shim 数据加载相关改动 |
 | 发布与目录绑定 | PUBLISH-001 | TC-013、TC-034、TC-036~037 | ✅ 每次发布 |
 | 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
 | 回归脚本维护 | TEST-001 | TC-038 | ✅ 新增/修改回归脚本、脚本入库时 |
@@ -68,6 +68,7 @@
 | BUG-LOGIN-019 | 短信限流提示为英文原文；按钮可连点触发服务端限流 | `_friendlyCloudError` 只翻译网络类错误，业务错误原样透传；获取验证码无重发冷却 | 限流英文错误映射为中文「操作太频繁：同一手机号 1 分钟只能发送 1 条验证码，请稍后再试」；发送成功或被限流后按钮进入 60 秒重发冷却（render 重绘保持、重复点击拦截） | TC-024、TC-025、TC-026 |
 | BUG-LOGIN-020 | 登录页两行输入框/按钮不对齐；返回按钮为大块边框样式抢视觉 | 两个按钮均为自适应宽度，「获取验证码」比「登录」宽，导致两行输入框宽度不同；返回按钮为实心边框按钮 | 两个按钮统一固定 96px 宽（输入框 flex:1 自然等宽、按钮左右对齐）；返回按钮改为轻量文字链接，保留 `closeLogin()` 返回功能 | TC-027、TC-028 |
 | BUG-PERF-001 | 首次打开白屏时间长，冷启动 FCP 约 388ms | `head` 内同步加载 `api-shim.js`、97KB 内联 fflate、725KB HTML 与 1.64MB 主脚本，阻塞首次绘制 | body 开头加骨架屏；`api-shim.js` 与内联 fflate 移到文档末尾主脚本前；`window.__hideSkeleton()` + 5s 兜底；SW v326 | TC-029~TC-033 |
+| BUG-PERF-002 | 手机浏览器打开首页仍有 2-3s 白屏（骨架期过长） | `api-shim.js` 的 `handleApi()` 对**所有**接口先 `await loadData()`，而 `loadData()` 要等 6 个 JSON（含 toefl.json 1.1MB、words.json 434KB，合计约 2MB）全部下载并 `JSON.parse` 完；首屏 `/api/grades` 只需年级列表却被大文件解析拖住，骨架屏一直显示到数据就绪 | 新增轻量 `_gradesReady`（只等 textbook.json 230KB，失败回退固定 6 年级）；`handleApi()` 内把 `api==='grades'` 提到 `await loadData()` 之前，直接返回 `_gradesReady`；`loadData()` 复用 `_gradesReady` 解析结果避免重复；SW v327 | TC-039 |
 | BUG-PUBLISH-001 | 从 `publish/` 部署生成新站点（新链接），原官方站点仍是旧版 | WorkBuddy 应用按本地目录绑定，`publish/` 无绑定记录 | 把官方应用 `wbapp_pzQ50aHYMA23knTYBxYXG7` 绑定目录改为 `publish/`；下线误建站点；重新部署验证链接不变 | TC-034 |
 | BUG-PUBLISH-002 | 双份文件漏改 / Python 写文件把 LF 变 CRLF 导致整文件 diff | 手工同步 `frontend`/`docs` 易遗漏；默认换行转换 | 以 `frontend/index.html` 为源、`sync_publish.py` 字节级同步；校验 LF 与逐字节一致 | TC-036、TC-037 |
 | BUG-AUDIO-001 | 若把音频改为本地相对路径，WorkBuddy 站点需重新打包 620MB 音频且 SW 无法跨源缓存 | `AUDIO_ORIGIN` 分流被误改 | 保持 `AUDIO_ORIGIN` 分流：非 github.io 域名指向 GitHub Pages 音频；发布包不含音频 | TC-013、TC-035 |
@@ -91,7 +92,7 @@
 | TC-008 | 黑名单号码业务错误 | 使用被短信黑名单拦截的测试号 | 点击「获取验证码」 | 显示服务端错误描述，不显示 `Load failed`，不重试 | P1 |
 | TC-009 | 验证码输入框和登录按钮默认可见 | 进入登录页 | 目视检查 | 验证码输入框、登录按钮均默认显示，无隐藏/折叠 | P1 |
 | TC-010 | 登录页控件布局一致 | 进入登录页 | 检查手机号行、验证码行、返回按钮 | 高度 42px、圆角 10px、字号 14px 风格一致；按钮不挤压输入框 | P1 |
-| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v326`；页面为最新代码 | P0 |
+| TC-011 | Service Worker 版本更新 | 发布新版本后首次打开 | 查看 `sw.js` 与页面资源 | `CACHE` 为 `english-app-v327`；页面为最新代码 | P0 |
 | TC-012 | 自动同步方向正确 | 已登录，本地与云端均有数据 | 修改本地数据 → 等待自动同步；再只改云端 → 刷新页面 | 本地变化上传；仅云端变化时下载；`cloudsync_meta_<uid>` 不出现在上传数据中 | P0 |
 | TC-013 | 发布包体积检查 | 准备发布 WorkBuddy 站点 | 运行 `python sync_publish.py`，把 WorkBuddy 发布目录指向 `publish/` | `publish/` 与 `docs/`（排除 `audio/`）逐字节一致，约 4.5MB 无 413；无需搬移音频 | P0 |
 | TC-014 | 正式入口链接完整 | 任意入口 | 检查链接 | 链接包含 `?sharecode=ECJMTYB3H4`；资源无 403；使用正确网站应用 key | P0 |
@@ -119,6 +120,7 @@
 | TC-031 | 冷启动首屏指标达标 | 同环境对比 v325 与 v326 | CDP 读取 `performance.getEntriesByType('paint')` | FCP 由约 388ms 降至约 100ms 以内；DCL 由约 367ms 降至约 150ms 以内 | P0 |
 | TC-032 | 延后后功能无回归 | 新版页面加载完成 | 调用 `pkEncode`/`pkDecode`、`openLogin()`、`openGrade('三年级')` | PK 挑战码可正常编解码；登录页正常打开且面板非「正在加载」；首页渲染出 13 个模块卡片 | P0 |
 | TC-033 | 骨架屏异常兜底 | 主脚本被拦截不执行 | 等待 5 秒 | 骨架自动隐藏，不出现永久遮罩 | P1 |
+| TC-039 | 首屏年级列表不被大文件解析拖累 | 新版 api-shim，禁缓存 | CDP 覆盖 fetch 令 `toefl.json`（1.1MB）永不 resolve，加载首页 | `#grade-grid` 6 个年级卡在约 1s 内渲染、骨架屏随之消失，视图为 `view-grade`；即首屏只依赖 textbook.json，不等 toefl/words 全量数据解析 | P0 |
 
 ### 发布与目录绑定（v326）
 
@@ -150,6 +152,8 @@
 - `verify_firstpaint_opt.py`：对比首屏 FCP/DCL（TC-031）。
 - `verify_skeleton_timing.py`：记录骨架出现/消失时刻与 FCP 关系（TC-029）。
 - `verify_firstpaint_function.py`：延后脚本后的功能回归（TC-032）。
+- `verify_grades_fastpath.py`：挂起 toefl.json 验证首屏年级列表不被大文件拖累（TC-039），参数 1 为 CDP 端口、默认 9222。
+- `verify_shim_function.py`：api-shim 改造后 grades/modules/words/search/progress 全接口功能回归（TC-039）。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
 - `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
 
@@ -157,12 +161,12 @@
 
 1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
 2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
-3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033 中本次改动涉及的用例（按第〇节索引）。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-039 中本次改动涉及的用例（按第〇节索引）。
 4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
 5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
 6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。
 7. ☐ git commit + push → 等待 GitHub Pages 生效 → 过 TC-002、TC-011。
-8. ☐ 线上复测 TC-001、TC-002、TC-003、TC-011、TC-029~TC-035。
+8. ☐ 线上复测 TC-001、TC-002、TC-003、TC-011、TC-029~TC-035、TC-039。
 
 禁止事项（历史踩坑）：
 
@@ -170,3 +174,4 @@
 - ❌ 不要用新目录直接部署：会新建应用、产生新链接，官方站点仍停留在旧版。
 - ❌ 不要恢复 `head` 内的同步 `api-shim.js` / 内联 fflate：FCP 会从约 100ms 退回约 388ms。
 - ❌ 不要把 `AUDIO_ORIGIN` 改成相对路径：WorkBuddy 站点会丢失音频。
+- ❌ 不要让 `/api/grades` 走 `await loadData()` 全量路径：会被 toefl.json(1.1MB)/words.json(434KB) 解析拖住，手机端首页白屏 2-3s；必须用 `_gradesReady` 快速路径。

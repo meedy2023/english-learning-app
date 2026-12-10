@@ -33,6 +33,8 @@
 | `verify_firstpaint_opt.py` | TC-029/030 | CDP + URL 参数 | FCP/DOMContentLoaded 首屏指标 |
 | `verify_skeleton_timing.py` | TC-031 | CDP + URL 参数 | 骨架屏出现与消失时机 |
 | `verify_firstpaint_function.py` | TC-032/033 | CDP + URL 参数 | 延后脚本后的功能回归 |
+| `verify_grades_fastpath.py` | TC-039 | CDP + 8765 | 挂起 toefl.json 验证首屏年级列表不被大文件拖累（参数 1 为 CDP 端口，默认 9222） |
+| `verify_shim_function.py` | TC-039 | CDP + 8765 | api-shim 改造后全接口功能回归 |
 | `verify_publish_sync.py` | TC-013/036/037 | 无（纯文件） | publish/ 与 docs/ 逐字节一致校验 |
 
 ## 运行方式

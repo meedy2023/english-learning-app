@@ -9,11 +9,24 @@
   const DATA = { words: [], textbook: {}, ket: {}, phonics: [], toefl: {}, toeflPlan: null };
   let _ready = null;
 
+  // 首屏年级列表固定，独立成一个轻量 Promise：只等 textbook.json（约 230KB），
+  // 不再被 toefl.json(1.1MB)/words.json(434KB) 等全量数据解析拖住，实现首屏秒开。
+  const ALL_GRADES = ["三年级", "四年级", "五年级", "六年级", "七年级", "八年级"];
+  let _gradesReady = fetch("./data/textbook.json")
+    .then((r) => r.json())
+    .then((t) => {
+      DATA.textbook = t || {};
+      const root = DATA.textbook["外研社"] || DATA.textbook;
+      const keys = Object.keys(root).filter((k) => typeof root[k] === "object");
+      return keys.length ? keys : ALL_GRADES.slice();
+    })
+    .catch(() => ALL_GRADES.slice());
+
   function loadData() {
     if (_ready) return _ready;
     _ready = Promise.all([
       fetch("./data/words.json").then((r) => r.json()),
-      fetch("./data/textbook.json").then((r) => r.json()),
+      _gradesReady.then(() => DATA.textbook), // 复用首屏已解析的 textbook，避免重复解析
       fetch("./data/ket.json").then((r) => r.json()),
       fetch("./data/phonics.json").then((r) => r.json()).catch(() => []),
       fetch("./data/toefl.json").then((r) => r.json()).catch(() => ({})),
@@ -21,7 +34,6 @@
     ])
       .then(([w, t, k, p, tj, tp]) => {
         DATA.words = Array.isArray(w) ? w : w.words || [];
-        DATA.textbook = t || {};
         DATA.ket = k || {};
         DATA.phonics = p || [];
         DATA.toefl = tj || {};
@@ -29,7 +41,6 @@
       })
       .catch((e) => {
         console.error("[静态版] 数据加载失败：", e);
-        alert("数据加载失败，请确认 data/ 目录下的 JSON 文件存在。");
       });
     return _ready;
   }
@@ -302,7 +313,6 @@
 
   // ---------- API 路由 ----------
   async function handleApi(url, init) {
-    await loadData();
     const u = new URL(url, location.href);
     const path = u.pathname;
     const idx = path.indexOf("/api/");
@@ -310,9 +320,16 @@
     const params = u.searchParams;
     const method = (init && init.method) || "GET";
 
+    // 首屏年级列表：只等轻量 _gradesReady（textbook.json），不阻塞在 toefl/words 全量数据上
+    if (api === "grades") {
+      const grades = await _gradesReady;
+      return json({ grades: grades });
+    }
+
+    await loadData();
+
     try {
       // ===== 多年级新增接口 =====
-      if (api === "grades") return json({ grades: getGrades() });
       // /api/modules?grade_label=三年级
       if (api === "modules") {
         const grade = params.get("grade") || null;
