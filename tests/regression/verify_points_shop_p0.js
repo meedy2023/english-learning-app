@@ -182,8 +182,8 @@ try {
 // 8. Catalog 与稀有度
 (function () {
   var all = PointsShop.Catalog.list('all');
-  check('catalog 共 12 款数字装扮', all.length === 12, String(all.length));
-  check('avatar 分类返回 12 款', PointsShop.Catalog.list('avatar').length === 12);
+  check('catalog 共 16 款数字装扮（四系×四阶）', all.length === 16, String(all.length));
+  check('avatar 分类返回 16 款', PointsShop.Catalog.list('avatar').length === 16);
   check('稀有度 180 → common', PointsShop.Catalog.rarityOfPrice(180, 'avatar') === 'common');
   check('稀有度 200 → rare', PointsShop.Catalog.rarityOfPrice(200, 'avatar') === 'rare');
   check('稀有度 240 → epic', PointsShop.Catalog.rarityOfPrice(240, 'avatar') === 'epic');

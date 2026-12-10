@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v341 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v342 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v341">
+  <meta name="app-version" content="v342">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +54,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v341';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v342';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -258,6 +258,17 @@
       flex:0 0 40px; width:40px; height:40px; border-radius:10px; background:#f5f7ff;
       display:flex; align-items:center; justify-content:center; font-size:22px;
     }
+    /* 四系16款 Q 版头像框：圆形底 + 放大主形象 + 稀有度描边 + 阶段配件角标 */
+    .avatar-art { position:relative; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; }
+    .avatar-art .art-face { line-height:1; }
+    .avatar-art .art-stage {
+      position:absolute; right:-3px; bottom:-3px; font-size:12px; line-height:1;
+      width:18px; height:18px; border-radius:50%; background:#fff; border:1px solid rgba(0,0,0,0.08);
+      display:flex; align-items:center; justify-content:center;
+      box-shadow:0 1px 4px rgba(0,0,0,0.15);
+    }
+    .shop-series-tag { margin-left:6px; font-size:10px; font-weight:700; color:#fff; padding:1px 6px; border-radius:999px; }
+    .shop-series-tabs { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; -webkit-overflow-scrolling:touch; }
     .shop-meta { flex:1; min-width:0; }
     .shop-name { font-size:14px; font-weight:700; color:#333; margin-bottom:3px; }
     .shop-sub { font-size:11px; color:#999; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
@@ -1661,6 +1672,13 @@
       <button type="button" class="shop-tab" data-shop-rarity="epic" onclick="setShopRarity('epic')">史诗</button>
       <button type="button" class="shop-tab" data-shop-rarity="legendary" onclick="setShopRarity('legendary')">传说</button>
     </div>
+    <div class="shop-series-tabs" id="shop-series-tabs">
+      <button type="button" class="shop-tab active" data-shop-series="all" onclick="setShopSeries('all')">全部系列</button>
+      <button type="button" class="shop-tab" data-shop-series="cute" onclick="setShopSeries('cute')">🥚 萌物</button>
+      <button type="button" class="shop-tab" data-shop-series="school" onclick="setShopSeries('school')">✏️ 校园</button>
+      <button type="button" class="shop-tab" data-shop-series="tech" onclick="setShopSeries('tech')">🤖 科技</button>
+      <button type="button" class="shop-tab" data-shop-series="hero" onclick="setShopSeries('hero')">⚔️ 竞技</button>
+    </div>
     <div id="shop-list"></div>
     <div style="margin-top:18px;text-align:center">
       <button type="button" onclick="closeShop()" style="background:none;border:none;padding:8px 16px;color:#a0a8c0;font-size:13px;cursor:pointer;font-family:inherit">← 返回</button>
@@ -1970,6 +1988,15 @@ const API = ".";
     epic: { label: '史诗', color: '#6c63ff' },
     legendary: { label: '传说', color: '#4a45b8' }
   };
+  // 四系头像体系：萌物/校园/科技/竞技，每系四阶（1普通 2稀有 3史诗 4传说）
+  const SHOP_SERIES = {
+    cute:   { label: '萌物', color: '#ffb02e', soft: '#fff7e6' },
+    school: { label: '校园', color: '#4f9fff', soft: '#eaf4ff' },
+    tech:   { label: '科技', color: '#6c63ff', soft: '#efedff' },
+    hero:   { label: '竞技', color: '#ff6b6b', soft: '#ffeded' }
+  };
+  // 各阶配件角标（贴在每个头像框右下角，随成长升级）
+  const SHOP_STAGE_BADGE = { 1: '🌱', 2: '⭐', 3: '🎓', 4: '👑' };
   const SHOP_EARN_ACTIONS = [
     { action: 'quiz_perfect', label: '测验满分', view: 'quiz' },
     { action: 'lesson_full_read', label: '朗读全文', view: 'learn' },
@@ -1983,6 +2010,19 @@ const API = ".";
   let _shopReturnView = 'home';
   let _shopType = 'all';
   let _shopRarity = 'all';
+  let _shopSeries = 'all';
+
+  // 四系 Q 版头像框：圆形渐变底 + 放大主形象 + 稀有度描边 + 阶段配件角标 + 系列标签
+  function avatarArtHtml(item, size) {
+    const series = SHOP_SERIES[item.series] || SHOP_SERIES.cute;
+    const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
+    const badge = SHOP_STAGE_BADGE[item.stage] || SHOP_STAGE_BADGE[1];
+    const sz = size || 54;
+    return `<span class="avatar-art" style="width:${sz}px;height:${sz}px;border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${series.soft})" title="${series.label}系 · ${rarity.label}">
+      <span class="art-face" style="font-size:${Math.round(sz * 0.56)}px">${item.glyph || '🥚'}</span>
+      <span class="art-stage" style="color:${series.color}">${badge}</span>
+    </span>`;
+  }
 
   function shopLevel(total) {
     let lv = 1;
@@ -2033,10 +2073,17 @@ const API = ".";
     } else {
       actionHtml = `<button onclick="shopBuy('${item.id}')">兑换</button>`;
     }
+    const isAvatar = item.category === 'avatar' && item.series && SHOP_SERIES[item.series];
+    const iconHtml = isAvatar
+      ? avatarArtHtml(item, 48)
+      : `<div class="shop-icon">${item.glyph || '🏅'}</div>`;
+    const seriesTag = isAvatar
+      ? `<span class="shop-series-tag" style="background:${SHOP_SERIES[item.series].color}">${SHOP_SERIES[item.series].label}系</span>`
+      : '';
     return `<div class="shop-item${locked ? ' locked' : ''}${equipped ? ' equipped' : ''}" style="border-left-color:${rarity.color}">
-      <div class="shop-icon">${item.glyph || '🏅'}</div>
+      ${iconHtml}
       <div class="shop-meta">
-        <div class="shop-name">${item.name}${isNew ? '<span class="shop-badge-new">新</span>' : ''}</div>
+        <div class="shop-name">${item.name}${seriesTag}${isNew ? '<span class="shop-badge-new">新</span>' : ''}</div>
         <div class="shop-sub"><span class="shop-rarity shop-rarity-${item.rarity}">${rarity.label}</span><span>${item.price} 分</span></div>
         ${(!owned && !affordable && levelOk) ? shopEarnGuideHtml(item.price, state.balance) : ''}
       </div>
@@ -2075,10 +2122,14 @@ const API = ".";
     document.querySelectorAll('#shop-rarity-tabs [data-shop-rarity]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-shop-rarity') === _shopRarity);
     });
+    document.querySelectorAll('#shop-series-tabs [data-shop-series]').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-shop-series') === _shopSeries);
+    });
 
     let items = PointsShop.Catalog.list();
     if (_shopType !== 'all') items = items.filter(function (i) { return i.category === _shopType; });
     if (_shopRarity !== 'all') items = items.filter(function (i) { return i.rarity === _shopRarity; });
+    if (_shopSeries !== 'all') items = items.filter(function (i) { return i.series === _shopSeries; });
     list.innerHTML = items.length
       ? items.map(function (i) { return shopCardHtml(i, state); }).join('')
       : '<div class="shop-empty">这一类商品即将开放，先去学习攒积分吧 ✨</div>';
@@ -2086,6 +2137,7 @@ const API = ".";
 
   function setShopType(t) { _shopType = t || 'all'; renderShop(); }
   function setShopRarity(r) { _shopRarity = r || 'all'; renderShop(); }
+  function setShopSeries(v) { _shopSeries = v || 'all'; renderShop(); }
 
   function openShop(from) {
     _shopReturnView = from || _pointsPrevView || currentView || 'home';
@@ -2206,8 +2258,13 @@ const API = ".";
       </div>`;
     }
     const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
+    const sDef = (typeof SHOP_SERIES !== 'undefined' && SHOP_SERIES[item.series]) || { color: rarity.color, soft: rarity.color + '22' };
+    const bDef = (typeof SHOP_STAGE_BADGE !== 'undefined' && SHOP_STAGE_BADGE[item.stage]) || '';
     return `<div class="avatar-preview">
-      <div class="avatar-frame" style="border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${rarity.color}22)">${item.glyph || '🦸'}</div>
+      <div class="avatar-frame avatar-art" style="width:54px;height:54px;border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${sDef.soft})">
+        <span class="art-face" style="font-size:30px">${item.glyph || '🦸'}</span>
+        <span class="art-stage" style="color:${sDef.color}">${bDef}</span>
+      </div>
       <div class="avatar-info">
         <div class="avatar-name">我的形象 · ${item.name}</div>
         <div class="avatar-hint">${rarity.label} · 已装备，可在商城切换</div>
@@ -6581,7 +6638,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v341');
+    u.searchParams.set('_v', 'v342');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

@@ -45,20 +45,30 @@
     return 'common';
   }
 
-  // 12 款数字装扮（一次性解锁）。字形均为原创几何/emoji，不使用受版权保护的形象。
+  // 四系 16 款头像（一次性解锁）。字形均为原创 emoji，不使用受版权保护的形象。
+  // 保留全部 12 个旧 id 做无感迁移（价格/稀有度/等级门槛不变），新增 4 个传说 id 凑齐四系四阶。
+  // series: cute(萌物) / school(校园) / tech(科技) / hero(竞技)；stage: 1普通 2稀有 3史诗 4传说。
   var CATALOG_RAW = [
-    { id: 'avatar_pixel',   name: '像素方块探险',   category: 'avatar', price: 200, glyph: '🟩', needLevel: 1, desc: '像素边框头像 + 草地主题', meta: { audience: 'boy' } },
-    { id: 'avatar_space',   name: '星际探险家',     category: 'avatar', price: 220, glyph: '🚀', needLevel: 1, desc: '星空动态头像框 + 深蓝主题', meta: { audience: 'boy' } },
-    { id: 'avatar_dino',    name: '恐龙考古队',     category: 'avatar', price: 180, glyph: '🦕', needLevel: 1, desc: '恐龙脚印头像 + 琥珀主题', meta: { audience: 'boy' } },
-    { id: 'avatar_hero',    name: '超级英雄训练营', category: 'avatar', price: 240, glyph: '🦸', needLevel: 2, desc: '徽章头像框 + 能量主题', meta: { audience: 'boy' } },
-    { id: 'avatar_ocean',   name: '深海探险号',     category: 'avatar', price: 200, glyph: '🐳', needLevel: 1, desc: '气泡头像框 + 海洋主题', meta: { audience: 'boy' } },
-    { id: 'avatar_racer',   name: '极速赛车场',     category: 'avatar', price: 220, glyph: '🏎️', needLevel: 2, desc: '赛车头盔头像 + 赛道主题', meta: { audience: 'boy' } },
-    { id: 'avatar_unicorn', name: '彩虹独角兽魔法', category: 'avatar', price: 220, glyph: '🦄', needLevel: 2, desc: '彩虹鬃毛头像框 + 魔法主题', meta: { audience: 'girl' } },
-    { id: 'avatar_ice',     name: '冰雪城堡',       category: 'avatar', price: 200, glyph: '❄️', needLevel: 1, desc: '冰晶头像框 + 冰雪主题', meta: { audience: 'girl' } },
-    { id: 'avatar_garden',  name: '花园精灵',       category: 'avatar', price: 180, glyph: '🌸', needLevel: 1, desc: '花环头像框 + 花园主题', meta: { audience: 'girl' } },
-    { id: 'avatar_bakery',  name: '甜点烘焙屋',     category: 'avatar', price: 180, glyph: '🧁', needLevel: 1, desc: '奶油头像框 + 甜点主题', meta: { audience: 'girl' } },
-    { id: 'avatar_star',    name: '星光舞会',       category: 'avatar', price: 240, glyph: '🌟', needLevel: 2, desc: '星光头像框 + 舞会主题', meta: { audience: 'girl' } },
-    { id: 'avatar_forest',  name: '森林小动物',     category: 'avatar', price: 200, glyph: '🦌', needLevel: 1, desc: '小鹿头像框 + 森林主题', meta: { audience: 'girl' } }
+    // ---- 萌物升级系（蛋仔感，新手到高等级基础体系）----
+    { id: 'avatar_dino',    name: '蛋仔·初心',     category: 'avatar', price: 180, glyph: '🥚', needLevel: 1, desc: '圆滚滚蛋仔，成长第一课',   series: 'cute',   stage: 1, meta: { audience: 'all' } },
+    { id: 'avatar_garden',  name: '蛋仔·小花',     category: 'avatar', price: 180, glyph: '🐣', needLevel: 1, desc: '破壳小花蛋，元气满满',     series: 'cute',   stage: 2, meta: { audience: 'girl' } },
+    { id: 'avatar_bakery',  name: '蛋仔·学士',     category: 'avatar', price: 180, glyph: '🎓', needLevel: 1, desc: '戴学士帽的蛋仔，毕业啦',   series: 'cute',   stage: 3, meta: { audience: 'all' } },
+    { id: 'avatar_cute_4',  name: '蛋仔·皇冠',     category: 'avatar', price: 400, glyph: '👑', needLevel: 2, desc: '金冠蛋仔，萌物之王',       series: 'cute',   stage: 4, meta: { audience: 'all' } },
+    // ---- 校园学习系（贴合学习软件，识别"学习成长"）----
+    { id: 'avatar_pixel',   name: '校园·铅笔',     category: 'avatar', price: 200, glyph: '✏️', needLevel: 1, desc: '铅笔学徒，认真写字',       series: 'school', stage: 1, meta: { audience: 'boy' } },
+    { id: 'avatar_ice',     name: '校园·书包',     category: 'avatar', price: 200, glyph: '🎒', needLevel: 1, desc: '背着书包上学堂',           series: 'school', stage: 2, meta: { audience: 'all' } },
+    { id: 'avatar_star',    name: '校园·博士',     category: 'avatar', price: 240, glyph: '🎓', needLevel: 2, desc: '博士帽小状元，学识满满',   series: 'school', stage: 3, meta: { audience: 'all' } },
+    { id: 'avatar_school_4',name: '校园·金牌',     category: 'avatar', price: 400, glyph: '🏅', needLevel: 2, desc: '金牌学霸，校园之星',       series: 'school', stage: 4, meta: { audience: 'all' } },
+    // ---- 科技闯关系（游戏升级感，适合高等级/会员）----
+    { id: 'avatar_ocean',   name: '科技·机器人',   category: 'avatar', price: 200, glyph: '🤖', needLevel: 1, desc: '机器人新兵，启动',         series: 'tech',   stage: 1, meta: { audience: 'boy' } },
+    { id: 'avatar_space',   name: '科技·飞行员',   category: 'avatar', price: 220, glyph: '🚀', needLevel: 1, desc: '星际飞行员，冲出地球',     series: 'tech',   stage: 2, meta: { audience: 'boy' } },
+    { id: 'avatar_racer',   name: '科技·机甲',     category: 'avatar', price: 220, glyph: '🛰️', needLevel: 2, desc: '机甲小队长，Mission Ready', series: 'tech', stage: 3, meta: { audience: 'boy' } },
+    { id: 'avatar_tech_4',  name: '科技·银河',     category: 'avatar', price: 400, glyph: '🌌', needLevel: 2, desc: '银河舰长，探索宇宙',       series: 'tech',   stage: 4, meta: { audience: 'all' } },
+    // ---- 竞技英雄系（热血成就，适合排行/挑战等级）----
+    { id: 'avatar_unicorn', name: '竞技·见习',     category: 'avatar', price: 220, glyph: '⚔️', needLevel: 2, desc: '见习小勇士，初次上场',     series: 'hero',   stage: 1, meta: { audience: 'boy' } },
+    { id: 'avatar_hero',    name: '竞技·卫士',     category: 'avatar', price: 240, glyph: '🛡️', needLevel: 2, desc: '盾牌小卫士，守护队友',     series: 'hero',   stage: 2, meta: { audience: 'boy' } },
+    { id: 'avatar_forest',  name: '竞技·冠军',     category: 'avatar', price: 200, glyph: '🏆', needLevel: 1, desc: '竞技小冠军，勇夺第一',     series: 'hero',   stage: 3, meta: { audience: 'all' } },
+    { id: 'avatar_hero_4',  name: '竞技·传说',     category: 'avatar', price: 400, glyph: '🔥', needLevel: 2, desc: '传说小勇者，热血不灭',     series: 'hero',   stage: 4, meta: { audience: 'boy' } }
   ];
   var CATALOG = CATALOG_RAW.map(function (item) {
     var copy = {};
