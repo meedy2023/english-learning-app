@@ -36,6 +36,7 @@
 | `verify_grades_fastpath.py` | TC-039 | CDP + 8765 | 挂起 toefl.json 验证首屏年级列表不被大文件拖累（参数 1 为 CDP 端口，默认 9222） |
 | `verify_shim_function.py` | TC-039 | CDP + 8765 | api-shim 改造后全接口功能回归 |
 | `verify_publish_sync.py` | TC-013/036/037 | 无（纯文件） | publish/ 与 docs/ 逐字节一致校验 |
+| `verify_points_shop_p0.js` | TC-040~044 | 无（Node 纯逻辑） | 积分消费领域层 43 断言：链路隔离/幂等/余额/异常分支/回滚/损坏数据容错 |
 
 ## 运行方式
 
@@ -47,6 +48,7 @@ py -3 cdp_login_fix_verify.py          # 本地 URL 类：需先起 8765 服务
 py -3 verify_login_regression.py       # 线上类：直接访问线上
 py -3 verify_firstpaint_opt.py http://127.0.0.1:8766/index.html  # 首屏类：URL 作参数
 py -3 verify_publish_sync.py           # 文件校验：无外部依赖
+node verify_points_shop_p0.js          # 积分消费 P0：Node 纯逻辑，无 CDP/服务依赖
 ```
 
 脚本输出中带 `PASS` / `FAIL` 结论或关键指标，详细判定标准见 `LOGIN_CLOUDSYNC_TEST_CASES.md` 对应用例。
