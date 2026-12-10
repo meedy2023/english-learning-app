@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v333 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v334 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v333">
+  <meta name="app-version" content="v334">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -19,7 +19,7 @@
     // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
     // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v333';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v334';
     var FLAG = '__app_ver';
     try {
       if (localStorage.getItem(FLAG) === APP_VER) return;
@@ -170,6 +170,22 @@
       background:#fff; color:#777; font-size:12px; font-weight:600; cursor:pointer;
     }
     .shop-tab.active { background:linear-gradient(135deg,#4f9fff,#6c63ff); border-color:#6c63ff; color:#fff; }
+    /* P3 头像换装：当前形象预览（稀有度渐变边框 + glyph） */
+    .avatar-preview {
+      display:flex; align-items:center; gap:12px;
+      background:rgba(255,255,255,0.16); border:1px solid rgba(255,255,255,0.28);
+      border-radius:14px; padding:10px 14px; margin-top:12px;
+    }
+    .avatar-frame {
+      flex:0 0 54px; width:54px; height:54px; border-radius:50%;
+      display:flex; align-items:center; justify-content:center;
+      font-size:30px; line-height:1; background:#fff;
+      box-shadow:0 2px 10px rgba(79,159,255,0.35);
+    }
+    .avatar-frame.is-default { background:rgba(255,255,255,0.35); box-shadow:none; }
+    .avatar-info { min-width:0; }
+    .avatar-name { font-size:14px; font-weight:700; }
+    .avatar-hint { font-size:11px; opacity:0.85; margin-top:3px; }
     .shop-item {
       background:#fff; border:0.5px solid #e6ecff; border-left-width:4px; border-radius:16px;
       padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:10px;
@@ -2004,6 +2020,7 @@ const API = ".";
       <div class="shop-balance-top"><div class="shop-balance-title">🏆 积分商城</div><div class="shop-balance-num">${state.balance} 分</div></div>
       <div class="shop-level-line">${levelText} · 累计 ${state.total} 分</div>
       <div class="shop-level-bar"><div class="shop-level-fill" style="width:${Math.max(0, Math.min(100, levelPct))}%"></div></div>
+      ${renderAvatarHtml()}
     </div>`;
 
     document.querySelectorAll('#shop-type-tabs [data-shop-type]').forEach(function (b) {
@@ -2115,6 +2132,39 @@ const API = ".";
     }, 2000);
   }
 
+  // P3 换装：读取当前装备的头像装扮（从 inv_<UID> 取 equipped.avatar，刷新后仍保持）
+  function getEquippedAvatar() {
+    try {
+      if (!window.PointsShop || !PointsShop.isReady()) return null;
+      const id = PointsShop.Inventory.equipped('avatar');
+      if (!id) return null;
+      const item = PointsShop.Catalog.get(id);
+      return item && item.category === 'avatar' ? item : null;
+    } catch (e) { return null; }
+  }
+
+  // P3 换装：生成头像预览 HTML。稀有度取色，glyph 作头像；未装备显示默认 👤
+  function renderAvatarHtml() {
+    const item = getEquippedAvatar();
+    if (!item) {
+      return `<div class="avatar-preview">
+        <div class="avatar-frame is-default">👤</div>
+        <div class="avatar-info">
+          <div class="avatar-name">我的形象 · 默认</div>
+          <div class="avatar-hint">去商城兑换头像装扮，随时切换</div>
+        </div>
+      </div>`;
+    }
+    const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
+    return `<div class="avatar-preview">
+      <div class="avatar-frame" style="border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${rarity.color}22)">${item.glyph || '🦸'}</div>
+      <div class="avatar-info">
+        <div class="avatar-name">我的形象 · ${item.name}</div>
+        <div class="avatar-hint">${rarity.label} · 已装备，可在商城切换</div>
+      </div>
+    </div>`;
+  }
+
   // 当前可消费积分：商城就绪时取余额（total − spent），否则回退总积分
   function getSpendablePoints() {
     try {
@@ -2209,6 +2259,10 @@ const API = ".";
             <div class="points-stat-label">连续天数</div>
           </div>
         </div>
+      </div>
+
+      <div style="background:linear-gradient(135deg,#4f9fff,#6c63ff);border-radius:12px;padding:4px 14px;margin-bottom:16px;color:#fff">
+        ${renderAvatarHtml()}
       </div>
 
       <div style="background:#fff;border:1px solid #e6e8f2;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
@@ -6592,7 +6646,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v333');
+    u.searchParams.set('_v', 'v334');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

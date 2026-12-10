@@ -122,6 +122,7 @@ function runP2(opt) {
     },
     CloudSync: { syncNow: function () { opt.syncCalled = (opt.syncCalled || 0) + 1; } },
     updatePointsDisplay: function () { opt.pointsDisplayRefreshed = (opt.pointsDisplayRefreshed || 0) + 1; },
+    renderAvatarHtml: function () { return '<div class="avatar-preview">mock-avatar</div>'; },
     toast: function (m) { toastLog.push(String(m)); },
     switchView: function (n) { viewLog.push(n); sandbox.currentView = n; },
     document: {
