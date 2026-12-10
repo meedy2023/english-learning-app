@@ -1,19 +1,25 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v330 - 强制刷新机制 -->
+  <!-- Version: 20261210-v331 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
+  <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
+  <meta name="app-version" content="v331">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
-       localStorage 标记保证每个版本只清一次；只删 HTML 缓存条目，保留音频缓存避免重新下载；
-       注销全部 SW 后带 _v 重载强制走网络。 -->
+       判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
+       只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
   <script>
   (function () {
-    var APP_VER = 'v330';
+    // 内嵌版本为唯一真相；localStorage 标记只记录「已经按这个版本清理过」。
+    // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
+    // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
+    var meta = document.querySelector('meta[name="app-version"]');
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v331';
     var FLAG = '__app_ver';
     try {
       if (localStorage.getItem(FLAG) === APP_VER) return;
@@ -30,7 +36,7 @@
               return c.keys().then(function (reqs) {
                 return Promise.all(reqs.filter(function (req) {
                   var p = new URL(req.url).pathname;
-                  return p === '/' || p.endsWith('/index.html');
+                  return p === '/' || p.endsWith('/index.html') || p.endsWith('.html');
                 }).map(function (req) { return c.delete(req); }));
               });
             });
@@ -6528,8 +6534,20 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
   // 进入设置页同步渲染缓存值，避免每次进入都先从写死的旧版本号「跳一下」到最新版本。
   let _cachedAppVersion = '';
   function loadAppVersion() {
+    // 第一真相：页面内嵌 meta（随 HTML 一起到达，不受 SW/HTTP 缓存与 403 影响）。
+    var meta = document.querySelector('meta[name="app-version"]');
+    var embedded = meta ? (meta.getAttribute('content') || '').trim() : '';
+    if (embedded) {
+      _cachedAppVersion = embedded;
+      applyAppVersion();
+      return;
+    }
+    // 兜底：仅当老页面没有内嵌 meta 时才 fetch sw.js，并透传 sharecode 避免官方站点 403。
     try {
-      fetch('sw.js?_v=' + Date.now(), { cache: 'no-store' })
+      var swUrl = 'sw.js?_v=' + Date.now();
+      var sc = new URLSearchParams(location.search).get('sharecode');
+      if (sc) swUrl += '&sharecode=' + encodeURIComponent(sc);
+      fetch(swUrl, { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.text() : ''; })
         .then(function (txt) {
           const m = txt && txt.match(/english-app-v(\d+)/);
@@ -6548,12 +6566,28 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     applyAppVersion();
   }
   function clearAppCache() {
+    toast('正在更新到最新版本…');
+    var jobs = [];
     try {
-      if (window.caches && caches.keys) {
-        caches.keys().then(function(keys) { keys.forEach(function(k) { caches.delete(k); }); });
+      if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
+          return Promise.all(regs.map(function (r) { return r.unregister(); }));
+        }).catch(function () {}));
       }
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (keys) {
+          return Promise.all(keys.filter(function (k) { return k.indexOf('english-app-') === 0; }).map(function (k) { return caches.delete(k); }));
+        }).catch(function () {}));
+      }
+      try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
-    setTimeout(function() { location.reload(); }, 400);
+    var u = new URL(location.href);
+    u.searchParams.set('_v', 'v331');
+    var target = u.toString();
+    var done = false;
+    function go() { if (done) return; done = true; location.replace(target); }
+    Promise.all(jobs).then(go);
+    setTimeout(go, 800);
   }
 
   // ========== API 请求 ==========

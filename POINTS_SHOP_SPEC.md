@@ -193,6 +193,7 @@
 | ✅ P1（已实现） | 同步白名单 + 导入合并策略 → `index.html` 双份 | `tests/regression/verify_shop_sync_p1.js` 16 断言全 PASS：四键入白名单、`shop_device_id` 不同步、ledger 去重、spent 由流水重算、points 不回滚、inv/voucher 合并、损坏数据容错（TC-046~048） |
 | ✅ P2（已实现） | 商城 UI + 商品卡 + 余额引导 → `index.html` 双份 | `tests/regression/verify_shop_ui_p2.js` 42 断言全 PASS：独立 view-shop、两处入口、等级/余额条、稀有度双通道、四种商品状态、再攒 N 分引导（禁用“积分不足”）、兑换/装备/庆祝/静默同步闭环（TC-049~052） |
 | ✅ 缓存强制更新（v330，已实现） | 启动自检 + 注销旧 SW + 清 HTML 缓存 + 带版本号重载 → `index.html` 双份 | `tests/regression/verify_cache_buster.js` 15 断言全 PASS：BUG-CACHE-001（清缓存后仍看旧页面），每版只清一次、保留音频缓存、SW 注册透传 sharecode（TC-053） |
+| ✅ 桌面 PWA 版本修复（v331，已实现） | 版本号内嵌 meta + 自愈消除死锁 + 清除缓存真注销 SW → `index.html` 双份 | `tests/regression/verify_pwa_version_fix.js` 19 断言全 PASS：BUG-CACHE-002（桌面图标版本号卡 v328），版本号不依赖 sw.js fetch、内嵌版本!=标记即清理、clearAppCache 强制更新、保留音频（TC-054） |
 | P2 | 商城 UI + 商品卡 + 余额引导 | CDP：购买流程、装备切换、引导跳转、无 JS 报错 |
 | P3 | 头像/主题 `renderAvatar()` 抽象 + 换装 | CDP：换装生效且刷新后保持 |
 | P4 | 现实券 + 家长 PIN 核销 | CDP：券状态流转、PIN 校验 |
