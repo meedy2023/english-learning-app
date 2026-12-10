@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v334 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v335 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v334">
+  <meta name="app-version" content="v335">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -19,7 +19,7 @@
     // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
     // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v334';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v335';
     var FLAG = '__app_ver';
     try {
       if (localStorage.getItem(FLAG) === APP_VER) return;
@@ -2274,37 +2274,6 @@ const API = ".";
         🏆 逛商城 · 用积分兑换徽章
       </button>
 
-      <div style="background:#fff7e6;border:1px solid #ffd591;border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:13px;color:#d48806;display:flex;align-items:center;gap:8px">
-        <span style="font-size:18px">💡</span>
-        <span>积分保存在浏览器中，清除浏览器数据会重置。建议定期导出备份！</span>
-      </div>
-
-      <div style="display:flex;gap:10px;margin-bottom:16px">
-        <button class="btn btn-secondary" onclick="exportPoints()" style="flex:1;background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff;display:flex;align-items:center;justify-content:center;gap:6px">
-          <span>📤</span> 导出积分
-        </button>
-        <button class="btn btn-secondary" onclick="importPoints()" style="flex:1;background:#f0f4ff;border:1px solid #d0d8ff;color:#6c63ff;display:flex;align-items:center;justify-content:center;gap:6px">
-          <span>📥</span> 导入积分
-        </button>
-      </div>
-
-      <div class="word-detail-card" style="border-left:4px solid #52c41a">
-        <h3 style="margin-bottom:8px;color:#333;display:flex;align-items:center;gap:8px">
-          <span style="font-size:20px">☁️</span> 数据云备份
-        </h3>
-        <div style="font-size:13px;color:#888;margin-bottom:14px;line-height:1.6">
-          把积分、学习进度、错词本、设置等全部数据打包成一个文件。换设备或重装后，用「恢复数据」一键还原，不怕丢失。
-        </div>
-        <div style="display:flex;gap:10px">
-          <button class="btn btn-primary" onclick="exportAllData()" style="flex:1;background:#52c41a;border:none;color:white;display:flex;align-items:center;justify-content:center;gap:6px">
-            <span>📦</span> 备份全部数据
-          </button>
-          <button class="btn btn-secondary" onclick="importAllData()" style="flex:1;background:#f6ffed;border:1px solid #b7eb8f;color:#52c41a;display:flex;align-items:center;justify-content:center;gap:6px">
-            <span>🔄</span> 恢复数据
-          </button>
-        </div>
-      </div>
-
       <div class="word-detail-card"> 
         <h3 style="margin-bottom:16px;color:#333;display:flex;align-items:center;gap:8px">
           <span style="font-size:20px">📊</span>
@@ -2631,102 +2600,6 @@ const API = ".";
     input.click();
   }
 
-  // 导出积分数据
-  function exportPoints() {
-    const data = Points.getData();
-    const exportData = {
-      version: '1.0',
-      exportDate: new Date().toISOString(),
-      userId: USER_ID,
-      points: data
-    };
-
-    const jsonStr = JSON.stringify(exportData, null, 2);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `english_learning_points_${new Date().toISOString().split('T')[0]}.json`;
-    a.click();
-
-    URL.revokeObjectURL(url);
-    toast('✓ 积分已导出！请妥善保管备份文件');
-  }
-
-  // 导入积分数据
-  function importPoints() {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.json';
-
-    input.onchange = function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        try {
-          const importData = JSON.parse(event.target.result);
-
-          // 验证格式
-          if (!importData.version || !importData.points) {
-            toast('❌ 文件格式不正确');
-            return;
-          }
-
-          // 确认导入
-          const currentData = Points.getData();
-          const currentTotal = currentData.total || 0;
-          const importTotal = importData.points.total || 0;
-
-          if (currentTotal > 0 && currentTotal !== importTotal) {
-            const confirm = window.confirm(
-              `当前积分: ${currentTotal}\n导入积分: ${importTotal}\n\n确定要覆盖当前积分吗？`
-            );
-            if (!confirm) {
-              toast('已取消导入');
-              return;
-            }
-          }
-
-          // 合并数据（取较大值）
-          const merged = {
-            total: Math.max(currentData.total || 0, importData.points.total || 0),
-            today: Math.max(currentData.today || 0, importData.points.today || 0),
-            lastDate: importData.points.lastDate || currentData.lastDate || '',
-            streak: Math.max(currentData.streak || 0, importData.points.streak || 0),
-            stats: {
-              wordsLearned: Math.max(currentData.stats?.wordsLearned || 0, importData.points.stats?.wordsLearned || 0),
-              wordsMastered: Math.max(currentData.stats?.wordsMastered || 0, importData.points.stats?.wordsMastered || 0),
-              recordings: Math.max(currentData.stats?.recordings || 0, importData.points.stats?.recordings || 0),
-              quizzesPassed: Math.max(currentData.stats?.quizzesPassed || 0, importData.points.stats?.quizzesPassed || 0),
-              lessonsRead: Math.max(currentData.stats?.lessonsRead || 0, importData.points.stats?.lessonsRead || 0)
-            },
-            records: {
-              word_viewed: [...new Set([...(currentData.records?.word_viewed || []), ...(importData.points.records?.word_viewed || [])])],
-              lesson_opened: [...new Set([...(currentData.records?.lesson_opened || []), ...(importData.points.records?.lesson_opened || [])])],
-              quiz_perfect_dates: [...new Set([...(currentData.records?.quiz_perfect_dates || []), ...(importData.points.records?.quiz_perfect_dates || [])])]
-            }
-          };
-
-          Points.saveData(merged);
-          updatePointsDisplay();
-
-          toast(`✓ 积分已导入！总积分: ${merged.total}`);
-          showPointsDetail(); // 刷新显示
-        } catch (err) {
-          console.error('导入失败:', err);
-          toast('❌ 导入失败：文件格式错误');
-        }
-      };
-
-      reader.readAsText(file);
-    };
-
-    input.click();
-  }
-
   // 首次访问提示（仅在首次显示）
   function showFirstTimeHint() {
     const shown = localStorage.getItem('points_hint_shown');
@@ -2739,7 +2612,7 @@ const API = ".";
           <div style="font-size:18px;font-weight:700;color:#333;margin-bottom:12px">积分系统已启用</div>
           <div style="font-size:14px;color:#666;line-height:1.6;margin-bottom:16px">
             学习单词和课文可以获得积分！<br>
-            点击顶部 <strong>🏆 积分</strong> 查看详情和导出备份。
+            点击顶部 <strong>🏆 积分</strong> 查看详情和兑换徽章。
           </div>
           <button onclick="this.parentElement.remove();localStorage.setItem('points_hint_shown','1')" style="background:linear-gradient(135deg,#4f9fff,#6c63ff);color:white;border:none;padding:10px 24px;border-radius:8px;font-weight:600;cursor:pointer">
             开始学习
@@ -6646,7 +6519,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v334');
+    u.searchParams.set('_v', 'v335');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
