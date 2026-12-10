@@ -43,6 +43,7 @@ console.log('\n=== 场景 1：徽章显示可用余额 ===');
       Wallet: { balance: function(){ return balanceVal; } }
     },
     Points: { getData: function(){ return { total: totalVal }; } },
+    updateTopAvatar: function(){},
     document: { getElementById: function(id){ return id === 'points-display' ? badge : null; } }
   };
   vm.createContext(sandbox);
@@ -101,13 +102,13 @@ console.log('\n=== 场景 3：兑换成功后同步刷新徽章 ===');
   check('兑换成功后仍触发云同步', synced === 1);
 }
 
-// ========== 场景 4：双份一致 + 版本 v335 ==========
+// ========== 场景 4：双份一致 + 版本 v336 ==========
 console.log('\n=== 场景 4：双份一致与版本号 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v335', /<meta name="app-version" content="v335">/.test(HTML));
-  check('SW 缓存版本 v335', /english-app-v335/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v336', /<meta name="app-version" content="v336">/.test(HTML));
+  check('SW 缓存版本 v336', /english-app-v336/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

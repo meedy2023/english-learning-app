@@ -31,8 +31,8 @@ function extractBetween(src, startMark, endMark, includeEnd) {
 // ---------- 场景 1：内嵌 meta 版本号 ----------
 console.log('\n=== 场景 1：版本号内嵌 meta 优先 ===');
 {
-  check('head 含 app-version meta 且为 v335',
-    /<meta name="app-version" content="v335">/.test(HTML));
+  check('head 含 app-version meta 且为 v336',
+    /<meta name="app-version" content="v336">/.test(HTML));
 
   // loadAppVersion 片段（从函数定义到 applyAppVersion 之后）
   const src = extractBetween(HTML, 'function loadAppVersion()', 'function applyAppVersion()', false);
@@ -40,7 +40,7 @@ console.log('\n=== 场景 1：版本号内嵌 meta 优先 ===');
   const versionEl = { textContent: '' };
   const sb = {
     document: { querySelector: function (sel) {
-      if (sel === 'meta[name="app-version"]') return { getAttribute: function () { return 'v335'; } };
+      if (sel === 'meta[name="app-version"]') return { getAttribute: function () { return 'v336'; } };
       if (sel === '#settings-version') return versionEl;
       return null;
     } },
@@ -59,7 +59,7 @@ console.log('\n=== 场景 1：版本号内嵌 meta 优先 ===');
   const ctx = vm.createContext(sb);
   vm.runInContext(src + '\nloadAppVersion();', ctx);
   check('内嵌版本存在时不发 fetch（不受 403/缓存影响）', state.fetched === null);
-  check('设置页版本号取自内嵌 v335', versionEl.textContent === 'v335');
+  check('设置页版本号取自内嵌 v336', versionEl.textContent === 'v336');
 }
 
 // ---------- 场景 2：fetch 兜底透传 sharecode ----------
@@ -107,7 +107,7 @@ function runSelfHeal(markValue) {
     delete: function (req) { state.deletedHtmlReqs.push(req.url); return Promise.resolve(true); } };
   const sb = {
     document: { querySelector: function (sel) {
-      if (sel === 'meta[name="app-version"]') return { getAttribute: function () { return 'v335'; } };
+      if (sel === 'meta[name="app-version"]') return { getAttribute: function () { return 'v336'; } };
       return null;
     } },
     localStorage: storage,
@@ -137,12 +137,12 @@ console.log('\n=== 场景 3：标记为旧版本 v330 → 必须强制清理（�
   const st = runSelfHeal('v330');
   setTimeout(function () {
     check('注销旧 SW', st.unregister === 1);
-    check('标记被更新为 v335', st.markWritten === 'v335');
+    check('标记被更新为 v336', st.markWritten === 'v336');
     check('只删 HTML 缓存条目，音频保留', st.deletedHtmlReqs.length === 1 && st.deletedHtmlReqs[0].indexOf('index.html') >= 0);
-    check('带 _v=v335 且保留 sharecode 重载', st.replaced && st.replaced.indexOf('_v=v335') >= 0 && st.replaced.indexOf('sharecode=ECJMTYB3H4') >= 0);
+    check('带 _v=v336 且保留 sharecode 重载', st.replaced && st.replaced.indexOf('_v=v336') >= 0 && st.replaced.indexOf('sharecode=ECJMTYB3H4') >= 0);
 
-    console.log('\n=== 场景 4：标记已是 v335 → 跳过清理 ===');
-    const st2 = runSelfHeal('v335');
+    console.log('\n=== 场景 4：标记已是 v336 → 跳过清理 ===');
+    const st2 = runSelfHeal('v336');
     check('不注销 SW', st2.unregister === 0);
     check('不删缓存', st2.deletedHtmlReqs.length === 0);
     check('不重载', st2.replaced === null);
@@ -174,7 +174,7 @@ console.log('\n=== 场景 3：标记为旧版本 v330 → 必须强制清理（�
       check('clearAppCache 注销 SW', cstate.unregister === 1);
       check('clearAppCache 删 english-app 缓存', cstate.deleted.indexOf('english-app-v330') >= 0);
       check('clearAppCache 清 __app_ver 标记', cstate.removed === true);
-      check('clearAppCache 带 _v=v335 重载', cstate.replaced && cstate.replaced.indexOf('_v=v335') >= 0);
+      check('clearAppCache 带 _v=v336 重载', cstate.replaced && cstate.replaced.indexOf('_v=v336') >= 0);
 
       // ---------- 场景 6：SW 注册透传 ----------
       console.log('\n=== 场景 6：SW 注册透传查询串 ===');
@@ -185,7 +185,7 @@ console.log('\n=== 场景 3：标记为旧版本 v330 → 必须强制清理（�
           regState.urls.push(u);
           return Promise.resolve({ update: function () { regState.updated++; return Promise.resolve(); } });
         } } },
-        location: { search: '?sharecode=ECJMTYB3H4&_v=v335' },
+        location: { search: '?sharecode=ECJMTYB3H4&_v=v336' },
         console: { warn: function () {} }, Promise: Promise
       };
       ssb.window = ssb;

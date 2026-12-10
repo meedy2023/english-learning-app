@@ -122,6 +122,7 @@ function runP2(opt) {
     },
     CloudSync: { syncNow: function () { opt.syncCalled = (opt.syncCalled || 0) + 1; } },
     updatePointsDisplay: function () { opt.pointsDisplayRefreshed = (opt.pointsDisplayRefreshed || 0) + 1; },
+    updateTopAvatar: function () { opt.topAvatarRefreshed = (opt.topAvatarRefreshed || 0) + 1; },
     renderAvatarHtml: function () { return '<div class="avatar-preview">mock-avatar</div>'; },
     toast: function (m) { toastLog.push(String(m)); },
     switchView: function (n) { viewLog.push(n); sandbox.currentView = n; },
@@ -201,6 +202,7 @@ var r3 = runP2({ state: { total: 500, balance: 500 } });
 r3.shop.shopBuy('avatar_pixel');
 check('兑换调用 Store.checkout', r3.opt.checkoutCalled === 1);
 check('兑换后刷新积分徽章显示', r3.opt.pointsDisplayRefreshed === 1);
+check('兑换后刷新顶栏头像（自动装备时换装）', r3.opt.topAvatarRefreshed === 1);
 check('兑换后触发静默云同步', r3.opt.syncCalled === 1);
 check('兑换后全屏庆祝', r3.bodyAppends.count >= 1);
 check('兑换成功 toast 含解锁成功', r3.toastLog.some(function (t) { return t.indexOf('解锁成功') >= 0; }));

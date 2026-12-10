@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v335 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v336 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v335">
+  <meta name="app-version" content="v336">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -19,7 +19,7 @@
     // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
     // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v335';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v336';
     var FLAG = '__app_ver';
     try {
       if (localStorage.getItem(FLAG) === APP_VER) return;
@@ -2092,6 +2092,7 @@ const API = ".";
     toast('🎉 解锁成功：' + (item ? item.name : '新徽章'));
     try { if (window.CloudSync) CloudSync.syncNow(true); } catch (e) {}
     updatePointsDisplay(); // 兑换后余额变化，徽章同步刷新
+    updateTopAvatar(); // 兑换后如自动装备，顶栏头像同步换装
     renderShop();
   }
 
@@ -2100,6 +2101,7 @@ const API = ".";
     if (PointsShop.Inventory.equip('avatar', id)) {
       const item = PointsShop.Catalog.get(id);
       toast('已装备：' + (item ? item.name : id));
+      updateTopAvatar(); // 顶栏头像立即变成装备形象
       renderShop();
     }
   }
@@ -2163,6 +2165,25 @@ const API = ".";
         <div class="avatar-hint">${rarity.label} · 已装备，可在商城切换</div>
       </div>
     </div>`;
+  }
+
+  // P3 换装：把当前装备形象渲染到顶栏个人头像 #login-btn，保留点击进入登录页的行为
+  function updateTopAvatar() {
+    const btn = document.getElementById('login-btn');
+    if (!btn) return;
+    const item = getEquippedAvatar();
+    if (!item) {
+      btn.textContent = '👤';
+      btn.title = '账号与云同步';
+      btn.style.background = 'rgba(255,255,255,0.2)';
+      btn.style.boxShadow = '';
+      return;
+    }
+    const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
+    btn.textContent = item.glyph || '🦸';
+    btn.title = '我的形象：' + item.name + '（' + rarity.label + '）· 点击进入账号与云同步';
+    btn.style.background = 'linear-gradient(135deg,#fff,' + rarity.color + '33)';
+    btn.style.boxShadow = '0 0 0 2px ' + rarity.color;
   }
 
   // 当前可消费积分：商城就绪时取余额（total − spent），否则回退总积分
@@ -2259,10 +2280,6 @@ const API = ".";
             <div class="points-stat-label">连续天数</div>
           </div>
         </div>
-      </div>
-
-      <div style="background:linear-gradient(135deg,#4f9fff,#6c63ff);border-radius:12px;padding:4px 14px;margin-bottom:16px;color:#fff">
-        ${renderAvatarHtml()}
       </div>
 
       <div style="background:#fff;border:1px solid #e6e8f2;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between">
@@ -2902,6 +2919,7 @@ const API = ".";
     if (_sb) _sb.style.display = "inline-flex";
     const _lb = document.getElementById("login-btn");
     if (_lb) _lb.style.display = "inline-flex";
+    updateTopAvatar(); // 切页时同步顶栏头像（覆盖云同步换设备后装备变化）
     if (name === "settings") refreshSettingsInfo();
     if (name === "shop") renderShop();
     if (name === "report") renderReport();
@@ -6519,7 +6537,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v335');
+    u.searchParams.set('_v', 'v336');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
@@ -13947,8 +13965,9 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
     } catch (e) {}
   })();
 
-  // 初始化积分显示
+  // 初始化积分显示与顶栏头像（装备形象在刷新后仍保持）
   updatePointsDisplay();
+  updateTopAvatar();
 
   // 预取应用版本号：页面加载即拉取，进入设置页时直接同步展示，避免版本号跳变
   loadAppVersion();

@@ -1,6 +1,6 @@
 # 积分消费系统 · 实施规格 v1.0
 
-> 状态：**规格已确认**（UI 风格 B · 游戏化徽章，配色已于 v332 改为与应用一致的蓝紫渐变白底风）；**P0 已实现**（43 断言）；**P1 已实现**（白名单 + 导入合并，16 断言）；**P2 已实现**（商城 UI，43 断言）；**视觉风格对齐已实现**（v332，40 断言）；**P3 头像换装已实现**（v334，21 断言）；P4 待实施。主题清单、定价、UI 风格均已锁定。
+> 状态：**规格已确认**（UI 风格 B · 游戏化徽章，配色已于 v332 改为与应用一致的蓝紫渐变白底风）；**P0 已实现**（43 断言）；**P1 已实现**（白名单 + 导入合并，16 断言）；**P2 已实现**（商城 UI，43 断言）；**视觉风格对齐已实现**（v332，40 断言）；**P3 头像换装已实现**（v336，顶栏头像换装 + 商城卡预览，22+24 断言）；P4 待实施。主题清单、定价、UI 风格均已锁定。
 > 目标：在不影响任何现有功能的前提下，新增「一次性解锁商城 + 余额不足学习引导」。
 > 关联：回归入口 `LOGIN_CLOUDSYNC_TEST_CASES.md`、回归脚本 `tests/regression/`。
 
@@ -17,7 +17,7 @@
 | 云同步 `_syncKeys()` 是**前缀白名单**，`collectLocal()` 全量快照、`syncNow()` 指纹判向（本机变化优先） | 新键必须用新前缀并纳入白名单，走同一快照管道 |
 | 离线导入 `importAllData()` 对 `points_` 前缀**取大值合并** | 新键**禁止**用 `points_` 前缀，且必须有独立合并策略 |
 | 云同步 `applyRemote()` 是按 logical key 直接覆盖 | 消费记录必须可合并去重，不能被整块覆盖丢失 |
-| 当前无真实头像/装扮渲染点，顶栏为 emoji 👤 | 装扮是新建能力，需新增 `renderAvatar()` 抽象层 |
+| 装扮渲染点收敛到顶栏头像 `#login-btn`（点击仍进登录页），积分页不再单独展示 | 通过 `updateTopAvatar()` 把装备形象渲染到顶栏，商城余额卡保留预览 |
 | 积分详情是"借用 learn 视图"的弹窗，靠 `_pointsPrevSub` 恢复子视图 | 商城应做**独立 view**，禁止复用该脆弱机制 |
 
 ---
@@ -196,7 +196,7 @@
 | ✅ 桌面 PWA 版本修复（v331，已实现） | 版本号内嵌 meta + 自愈消除死锁 + 清除缓存真注销 SW → `index.html` 双份 | `tests/regression/verify_pwa_version_fix.js` 19 断言全 PASS：BUG-CACHE-002（桌面图标版本号卡 v328），版本号不依赖 sw.js fetch、内嵌版本!=标记即清理、clearAppCache 强制更新、保留音频（TC-054） |
 | ✅ 商城视觉风格对齐（v332，已实现） | 商城配色统一到应用蓝紫渐变白底 → `index.html` 双份 | `tests/regression/verify_shop_theme.js` 40 断言全 PASS：BUG-UI-001（紫橙游戏化配色突兀），无橙金跳色、余额卡/tab/按钮/差额条/角标/庆祝统一 `#4f9fff→#6c63ff`、16px 白底卡、稀有度蓝紫递进且 CSS/JS 同步、入口卡应用蓝紫（TC-055） |
 | P2 | 商城 UI + 商品卡 + 余额引导 | CDP：购买流程、装备切换、引导跳转、无 JS 报错 |
-| ✅ P3（已实现，v334） | 头像换装：`getEquippedAvatar()`/`renderAvatarHtml()` 抽象 + 头像预览 → `index.html` 双份 | `tests/regression/verify_avatar_p3.js` 21 断言全 PASS：BUG-SHOP-006（兑换内容不可见），默认态/装扮渲染/稀有度渐变边框/glyph/刷新保持（数据取自 inv_）/异常回退/商城余额卡与积分详情两处挂载（TC-058） |
+| ✅ P3（已实现，v336） | 头像换装：`getEquippedAvatar()`/`renderAvatarHtml()`/`updateTopAvatar()` 抽象 → `index.html` 双份；顶栏头像显示装备形象，商城余额卡保留预览、积分页移除预览 | `tests/regression/verify_avatar_p3.js` 22 + `verify_top_avatar.js` 24 断言全 PASS：BUG-SHOP-006/008，默认态/装扮渲染/稀有度渐变边框/glyph/刷新保持/异常回退/顶栏换装即时刷新（TC-058、TC-060） |
 | P4 | 现实券 + 家长 PIN 核销 | CDP：券状态流转、PIN 校验 |
 
 ---

@@ -80,8 +80,8 @@ check(html.indexOf('color:#6c63ff;font-weight:700;font-size:18px">进入 →') >
   '首页商城卡进入箭头用应用紫');
 
 console.log('\n=== 6. 版本与双份一致 ===');
-check(/english-app-v335/.test(sw), 'SW 已升 v335');
-check(html.indexOf('<meta name="app-version" content="v335">') >= 0, '内嵌版本 v335');
+check(/english-app-v336/.test(sw), 'SW 已升 v336');
+check(html.indexOf('<meta name="app-version" content="v336">') >= 0, '内嵌版本 v336');
 check(fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8') === html, '双份 index.html 一致');
 check(fs.readFileSync(path.join(ROOT, 'docs', 'sw.js'), 'utf8') === sw, '双份 sw.js 一致');
 check(html.indexOf('\r') < 0 && sw.indexOf('\r') < 0, '双份纯 LF');
