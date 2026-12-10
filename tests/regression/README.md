@@ -51,6 +51,7 @@
 | `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v339；21 断言全绿（BUG-SETTINGS-001） |
 | `verify_avatar_stay_in_app.js` | TC-063 | 无（Node 纯逻辑） | `openLogin` 无外跳（location.href/autologin/home）、保留当前页 switchView('login')、历史 autologin 入口兼容、双份一致与版本 v339；18 断言全绿（BUG-PWA-002） |
 | `verify_single_entry.js` | TC-064 | 无（Node 纯逻辑） | vm 桩执行顶部跳转：github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v340；28 断言全绿（BUG-ENTRY-001） |
+| `verify_cloud_avatar_sync.js` | TC-065 | 无（Node 纯逻辑） | vm 桩执行 `doApply` 验证落地后刷新顶栏头像、保留积分/指纹刷新，静态校验 `shopEquip` 立即上云、双份一致与版本 v341；12 断言全绿（BUG-AVATAR-001） |
 | `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | TC-016/063 | CDP + 8765 | 非云域名点击头像不外跳、当前页打开登录页（v339 起） |
 | `verify_login_tc002_003b.py` / `verify_login_regression.py` | TC-002/003 | CDP + 9222 | GH 域名点头像 URL 不变、登录页 active、无云端请求 |
 

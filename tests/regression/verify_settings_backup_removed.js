@@ -5,7 +5,7 @@
  *  2) 无 exportAllData()/importAllData() 按钮入口，无「建议定期备份」文案
  *  3) 「关于」分组完整保留（教材版本/应用版本/清除缓存）
  *  4) 底层 exportAllData/importAllData 函数保留（云同步回归 TC-045~048 抽取用）
- *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v340
+ *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v341
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -54,11 +54,11 @@ check('保留 function _syncKeys', HTML.indexOf('function _syncKeys') >= 0);
 check('保留 function exportAllData', HTML.indexOf('function exportAllData') >= 0);
 check('保留 function importAllData', HTML.indexOf('function importAllData') >= 0);
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v340 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v341 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v340', /<meta name="app-version" content="v340">/.test(HTML));
-check('SW 缓存版本 v340', /english-app-v340/.test(SW));
-check('version.json 版本 v340', /"version"\s*:\s*"v340"/.test(VJ));
+check('内嵌版本 v341', /<meta name="app-version" content="v341">/.test(HTML));
+check('SW 缓存版本 v341', /english-app-v341/.test(SW));
+check('version.json 版本 v341', /"version"\s*:\s*"v341"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
