@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v336 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v337 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,20 +9,26 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v336">
+  <meta name="app-version" content="v337">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
   <script>
   (function () {
-    // 内嵌版本为唯一真相；localStorage 标记只记录「已经按这个版本清理过」。
-    // 旧逻辑只比标记，桌面 PWA 独立窗口里标记被写成新值后，旧 SW 仍喂旧页面且再也不清 → 死锁。
-    // 新逻辑：内嵌版本 != 标记 就清（含首次、升版、标记被污染），清完把标记写成内嵌版本。
+    // BUG-CACHE-003：官方站点裸请求 sw.js/version.json 返回 403 HTML，必须带 sharecode。
+    // 桌面 PWA 图标打开时 URL 不带 sharecode，这里补默认值，保证 SW 能注册/更新。
+    var DEFAULT_SC = 'ECJMTYB3H4';
+    function scOf() {
+      try {
+        var sc = new URLSearchParams(location.search).get('sharecode');
+        return sc || DEFAULT_SC;
+      } catch (e) { return DEFAULT_SC; }
+    }
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v336';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v337';
     var FLAG = '__app_ver';
-    try {
-      if (localStorage.getItem(FLAG) === APP_VER) return;
+
+    function purgeAndReload(targetVer) {
       var jobs = [];
       if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
         jobs.push(navigator.serviceWorker.getRegistrations().then(function (regs) {
@@ -43,14 +49,40 @@
           }));
         }).catch(function () {}));
       }
-      try { localStorage.setItem(FLAG, APP_VER); } catch (e) {}
+      try { localStorage.setItem(FLAG, targetVer); } catch (e) {}
       var u = new URL(location.href);
-      u.searchParams.set('_v', APP_VER);
-      var target = u.toString();
+      u.searchParams.set('_v', targetVer);
+      if (!u.searchParams.has('sharecode')) u.searchParams.set('sharecode', scOf());
       var done = false;
-      function go() { if (done) return; done = true; location.replace(target); }
+      function go() { if (done) return; done = true; location.replace(u.toString()); }
       Promise.all(jobs).then(go);
       setTimeout(go, 800);
+    }
+
+    try {
+      // 快路径：本地标记 != 内嵌版本（首次/升版/标记污染）→ 立即清 + 重载。
+      if (localStorage.getItem(FLAG) !== APP_VER) { purgeAndReload(APP_VER); return; }
+    } catch (e) {}
+
+    // 死锁兜底：标记 == 内嵌版本时旧逻辑直接 return，永远不知道线上已更新。
+    // 异步问线上 version.json 真实版本，落后就强制清 + 重载。按版本记探针键、限 3 次防循环。
+    try {
+      var probeKey = '__ver_probe_' + APP_VER;
+      if (sessionStorage.getItem(probeKey)) return;
+      sessionStorage.setItem(probeKey, '1');
+      var pv = 'version.json?sharecode=' + encodeURIComponent(scOf()) + '&_t=' + Date.now();
+      fetch(pv, { cache: 'no-store' }).then(function (r) {
+        return r && r.ok ? r.json() : null;
+      }).then(function (d) {
+        var online = d && d.version;
+        if (online && online !== APP_VER) {
+          var n = parseInt(sessionStorage.getItem('__ver_probe_n') || '0', 10) + 1;
+          if (n <= 3) {
+            sessionStorage.setItem('__ver_probe_n', String(n));
+            purgeAndReload(online);
+          }
+        }
+      }).catch(function () {});
     } catch (e) {}
   })();
   </script>
@@ -6537,7 +6569,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v336');
+    u.searchParams.set('_v', 'v337');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
@@ -14417,8 +14449,22 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
   // WorkBuddy 站点要求资源带 sharecode，裸请求 sw.js 会返回「链接不完整」HTML 导致注册失败；
   // 这里透传当前 URL 的查询串（sharecode/_v），保证 sw.js 拿到正确的 JS 且版本变化时强制更新。
   if ('serviceWorker' in navigator) {
+    if (navigator.serviceWorker.addEventListener) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        if (e && e.data && e.data.type === 'app-reload') {
+          try {
+            var u = new URL(location.href);
+            u.searchParams.set('_v', e.data.version || Date.now());
+            if (!u.searchParams.has('sharecode')) u.searchParams.set('sharecode', 'ECJMTYB3H4');
+            location.replace(u.toString());
+          } catch (err) {}
+        }
+      });
+    }
     window.addEventListener('load', function () {
-      var swUrl = 'sw.js' + location.search;
+      var q = new URLSearchParams(location.search);
+      if (!q.has('sharecode')) q.set('sharecode', 'ECJMTYB3H4');
+      var swUrl = 'sw.js?' + q.toString();
       navigator.serviceWorker.register(swUrl).then(function (reg) {
         if (reg && reg.update) reg.update().catch(function () {});
       }).catch(function (e) {

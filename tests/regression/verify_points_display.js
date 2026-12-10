@@ -82,9 +82,9 @@ console.log('\n=== 场景 2：金色卡片显示可用积分并标注 ===');
 console.log('\n=== 场景 3：兑换成功后同步刷新徽章 ===');
 {
   const src = extractBetween(HTML, 'function shopBuy(id) {', 'function shopEquip(id)', false);
-  const fn = new Function('window','PointsShop','toast','shopCelebrate','CloudSync','renderShop','updatePointsDisplay','item','r',
+  const fn = new Function('window','PointsShop','toast','shopCelebrate','CloudSync','renderShop','updatePointsDisplay','updateTopAvatar','item','r',
     src + '\nreturn shopBuy;');
-  let shopReady = true, checkedOut = { ok:true }, refreshed = 0, rendered = 0, synced = 0;
+  let shopReady = true, checkedOut = { ok:true }, refreshed = 0, rendered = 0, synced = 0, topAvatarRefreshed = 0;
   const ps = {
     isReady: function(){ return shopReady; },
     Catalog: { get: function(){ return { id:'badge_x', name:'星徽', glyph:'⭐' }; } },
@@ -94,21 +94,22 @@ console.log('\n=== 场景 3：兑换成功后同步刷新徽章 ===');
   const shopBuy = fn(
     { PointsShop: ps, CloudSync: { syncNow: function(){ synced++; } } },
     ps, function(){}, function(){}, { syncNow: function(){ synced++; } },
-    function(){ rendered++; }, function(){ refreshed++; },
+    function(){ rendered++; }, function(){ refreshed++; }, function(){ topAvatarRefreshed++; },
     null, checkedOut);
   shopBuy('badge_x');
   check('兑换成功后调用 updatePointsDisplay 刷新徽章', refreshed === 1);
+  check('兑换成功后调用 updateTopAvatar 刷新顶栏头像', topAvatarRefreshed === 1);
   check('兑换成功后仍渲染商城', rendered === 1);
   check('兑换成功后仍触发云同步', synced === 1);
 }
 
-// ========== 场景 4：双份一致 + 版本 v336 ==========
+// ========== 场景 4：双份一致 + 版本 v337 ==========
 console.log('\n=== 场景 4：双份一致与版本号 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v336', /<meta name="app-version" content="v336">/.test(HTML));
-  check('SW 缓存版本 v336', /english-app-v336/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v337', /<meta name="app-version" content="v337">/.test(HTML));
+  check('SW 缓存版本 v337', /english-app-v337/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

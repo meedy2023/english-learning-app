@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v336';
+const CACHE = 'english-app-v337';
 const ASSETS = [
   './',
   './index.html',
@@ -28,7 +28,18 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    )
+    .then(() => self.clients.claim())
+    .then(() => self.clients.matchAll ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }) : Promise.resolve([]))
+    .then((clients) => Promise.all(clients.map((c) => {
+      try {
+        const u = new URL(c.url);
+        // 版本不同才通知重载，避免同版本反复 reload
+        if (u.searchParams.get('_v') === CACHE.replace('english-app-', '')) return null;
+        return c.postMessage({ type: 'app-reload', version: CACHE.replace('english-app-', '') });
+      } catch (err) { return null; }
+    })))
+    .catch(() => {})
   );
 });
 
