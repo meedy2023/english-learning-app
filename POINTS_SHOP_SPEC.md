@@ -1,6 +1,6 @@
 # 积分消费系统 · 实施规格 v1.0
 
-> 状态：**规格已确认**（UI 风格 B · 游戏化徽章）；**P0 已实现**（`frontend/points-shop.js` 纯逻辑层，未接入 UI，43 断言单测全通过）；P1~P4 待实施。主题清单、定价、UI 风格均已锁定。
+> 状态：**规格已确认**（UI 风格 B · 游戏化徽章）；**P0 已实现**（`frontend/points-shop.js` 纯逻辑层，未接入 UI，43 断言单测全通过）；P1 已实现（白名单 + 导入合并，16 断言通过）；P2~P4 待实施。主题清单、定价、UI 风格均已锁定。
 > 目标：在不影响任何现有功能的前提下，新增「一次性解锁商城 + 余额不足学习引导」。
 > 关联：回归入口 `LOGIN_CLOUDSYNC_TEST_CASES.md`、回归脚本 `tests/regression/`。
 
@@ -190,7 +190,7 @@
 | 阶段 | 范围 | 验收 |
 |---|---|---|
 | ✅ P0（已实现） | 数据层 + 四模块 API（纯逻辑，无 UI）→ `frontend/points-shop.js` | 脚本单测 43 断言全 PASS：earn 不写 spent、checkout 不写 total、幂等、余额公式、回滚（TC-040~044） |
-| P1 | 同步白名单 + 导入合并策略 | mock CDP：消费后 push、导入取并集、余额不被回滚 |
+| ✅ P1（已实现） | 同步白名单 + 导入合并策略 → `index.html` 双份 | `tests/regression/verify_shop_sync_p1.js` 16 断言全 PASS：四键入白名单、`shop_device_id` 不同步、ledger 去重、spent 由流水重算、points 不回滚、inv/voucher 合并、损坏数据容错（TC-046~048） |
 | P2 | 商城 UI + 商品卡 + 余额引导 | CDP：购买流程、装备切换、引导跳转、无 JS 报错 |
 | P3 | 头像/主题 `renderAvatar()` 抽象 + 换装 | CDP：换装生效且刷新后保持 |
 | P4 | 现实券 + 家长 PIN 核销 | CDP：券状态流转、PIN 校验 |

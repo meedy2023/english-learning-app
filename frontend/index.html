@@ -2009,6 +2009,9 @@ const API = ".";
           k.indexOf('review_') === 0 || k.indexOf('last_study_') === 0 ||
           k.indexOf('wordlearn_') === 0 || k.indexOf('pk_last_') === 0 ||
           k.indexOf('rarecord_') === 0 ||
+          // 积分商城 P1：消费四键走同一同步管道；shop_device_id 属设备标识，不同步
+          k.indexOf('wallet_') === 0 || k.indexOf('inv_') === 0 ||
+          k.indexOf('ledger_') === 0 || k.indexOf('voucher_') === 0 ||
           k.indexOf('tts_engine') === 0 || k === 'en_voice' || k === 'zh_voice' ||
           k === 'speech_rate' || k === 'big_font') {
         keys.push(k);
@@ -2052,14 +2055,113 @@ const API = ".";
           function migrateKey(k) {
             return (backupUid && backupUid !== USER_ID) ? k.split(backupUid).join(USER_ID) : k;
           }
+          // ===== P1 SHOP MERGE HELPERS START =====
+          function isShopKey(k) {
+            return k.indexOf('wallet_') === 0 || k.indexOf('inv_') === 0 ||
+                   k.indexOf('ledger_') === 0 || k.indexOf('voucher_') === 0;
+          }
+          function readJsonSafe(raw, fallback) {
+            if (raw == null) return fallback;
+            try {
+              const v = JSON.parse(raw);
+              return (v && typeof v === 'object') ? v : fallback;
+            } catch (e) { return fallback; }
+          }
+          function mergeLedger(currentRaw, incomingRaw) {
+            const out = [];
+            const seen = Object.create(null);
+            [currentRaw, incomingRaw].forEach(function (raw) {
+              let arr;
+              try { arr = JSON.parse(raw || '[]'); } catch (e) { arr = []; }
+              if (!Array.isArray(arr)) return;
+              arr.forEach(function (e) {
+                if (!e || typeof e !== 'object' || !e.orderId || seen[e.orderId]) return;
+                seen[e.orderId] = true;
+                out.push(e);
+              });
+            });
+            return out;
+          }
+          function sumLedger(arr) {
+            let s = 0;
+            arr.forEach(function (e) {
+              const n = Number(e && e.amount);
+              if (isFinite(n) && n > 0) s += n;
+            });
+            return s;
+          }
+          function mergeWallet(currentRaw, incomingRaw, ledger) {
+            const cur = readJsonSafe(currentRaw, {});
+            const inc = readJsonSafe(incomingRaw, {});
+            // 有流水时严格按流水重算；仅双方都无流水（老备份）才沿用旧值最大值，避免余额凭空归零
+            const spent = ledger.length ? sumLedger(ledger)
+              : Math.max(Number(cur.spent) || 0, Number(inc.spent) || 0);
+            return {
+              spent: spent,
+              updatedAt: String(cur.updatedAt || '') > String(inc.updatedAt || '')
+                ? cur.updatedAt : (inc.updatedAt || '')
+            };
+          }
+          function mergeInv(currentRaw, incomingRaw) {
+            const cur = readJsonSafe(currentRaw, {});
+            const inc = readJsonSafe(incomingRaw, {});
+            const owned = Object.assign({}, (cur.owned && typeof cur.owned === 'object') ? cur.owned : {});
+            const incOwned = (inc.owned && typeof inc.owned === 'object') ? inc.owned : {};
+            Object.keys(incOwned).forEach(function (id) {
+              if (!Object.prototype.hasOwnProperty.call(owned, id) ||
+                  String(incOwned[id]) > String(owned[id])) owned[id] = incOwned[id];
+            });
+            const incomingNewer = String(inc.updatedAt || '') > String(cur.updatedAt || '');
+            const equipped = Object.assign({}, incomingNewer ? (inc.equipped || {}) : (cur.equipped || {}));
+            Object.keys(equipped).forEach(function (slot) {
+              if (!Object.prototype.hasOwnProperty.call(owned, equipped[slot])) delete equipped[slot];
+            });
+            return {
+              owned: owned,
+              equipped: equipped,
+              updatedAt: incomingNewer ? inc.updatedAt : (cur.updatedAt || '')
+            };
+          }
+          function voucherRedeemed(v) {
+            return !!(v && (v.usedAt || v.state === '已核销' || v.state === 'used' ||
+                            v.state === 'redeemed' || v.state === 'consumed'));
+          }
+          function mergeVoucher(currentRaw, incomingRaw) {
+            const cur = readJsonSafe(currentRaw, {});
+            const inc = readJsonSafe(incomingRaw, {});
+            const byId = Object.create(null);
+            const order = [];
+            [cur, inc].forEach(function (v) {
+              if (!v || !Array.isArray(v.list)) return;
+              v.list.forEach(function (item) {
+                if (!item || !item.id) return;
+                if (!byId[item.id]) { byId[item.id] = item; order.push(item.id); return; }
+                const old = byId[item.id];
+                if (voucherRedeemed(item) && !voucherRedeemed(old)) byId[item.id] = item;
+                else if (!voucherRedeemed(item) && !voucherRedeemed(old) &&
+                         String(item.ts || '') > String(old.ts || '')) byId[item.id] = item;
+              });
+            });
+            return { list: order.map(function (id) { return byId[id]; }) };
+          }
+          function shopKeyOf(prefix) { return prefix + USER_ID; }
+          function importedShopRaw(prefix) {
+            for (let i = 0; i < keys.length; i++) {
+              if (keys[i].indexOf(prefix) === 0) return importData.data[keys[i]];
+            }
+            return null;
+          }
+          // ===== P1 SHOP MERGE HELPERS END =====
+
           if (!window.confirm('将恢复 ' + keys.length + ' 项数据。\n当前设备上的学习记录将被覆盖/合并。\n\n确定继续吗？')) {
             toast('已取消恢复');
             return;
           }
-          // 合并策略：积分取大值；其余直接覆盖
+          // 合并策略：points_ 取大值；商城四键走专用合并；其余直接覆盖
           keys.forEach(function (k) {
             const newVal = importData.data[k];
             const destKey = migrateKey(k);
+            if (isShopKey(k)) return;             // 商城四键稍后统一按语义合并，绝不能走 points_ 取大值分支
             if (k.indexOf('points_') === 0) {
               const cur = localStorage.getItem(destKey);
               if (cur) {
@@ -2077,6 +2179,28 @@ const API = ".";
             }
             localStorage.setItem(destKey, newVal);
           });
+          // ===== P1 SHOP MERGE APPLY START =====
+          const ledgerMerged = mergeLedger(localStorage.getItem(shopKeyOf('ledger_')), importedShopRaw('ledger_'));
+          const ledgerCur = localStorage.getItem(shopKeyOf('ledger_'));
+          if (ledgerMerged.length || ledgerCur != null || importedShopRaw('ledger_') != null) {
+            localStorage.setItem(shopKeyOf('ledger_'), JSON.stringify(ledgerMerged));
+          }
+          const walletCur = localStorage.getItem(shopKeyOf('wallet_'));
+          const walletInc = importedShopRaw('wallet_');
+          if (ledgerMerged.length || walletCur != null || walletInc != null) {
+            localStorage.setItem(shopKeyOf('wallet_'), JSON.stringify(mergeWallet(walletCur, walletInc, ledgerMerged)));
+          }
+          const invCur = localStorage.getItem(shopKeyOf('inv_'));
+          const invInc = importedShopRaw('inv_');
+          if (invCur != null || invInc != null) {
+            localStorage.setItem(shopKeyOf('inv_'), JSON.stringify(mergeInv(invCur, invInc)));
+          }
+          const voucherCur = localStorage.getItem(shopKeyOf('voucher_'));
+          const voucherInc = importedShopRaw('voucher_');
+          if (voucherCur != null || voucherInc != null) {
+            localStorage.setItem(shopKeyOf('voucher_'), JSON.stringify(mergeVoucher(voucherCur, voucherInc)));
+          }
+          // ===== P1 SHOP MERGE APPLY END =====
           toast('✓ 恢复成功！正在刷新…');
           setTimeout(function () { location.reload(); }, 800);
         } catch (err) {
@@ -13819,6 +13943,13 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         if (r.error) { if (!quiet) toast(_friendlyCloudError(r.error)); return; }
         if (!r.data || !r.data.data || Object.keys(r.data.data).length === 0) {
           await doPush(snapshot, quiet);       // 云端为空：上传本机
+          return;
+        }
+        // 新设备首次登录：指纹 key 带 USER_ID，换设备后必然读不到指纹。
+        // 此时 localChanged 恒为 true，若按“本机优先”会把空本机数据推到云端覆盖原进度。
+        // 无指纹时直接拉取云端快照并写入指纹，后续同步再按常规指纹判向。
+        if (!meta.hash) {
+          doApply(r.data.data, quiet);
           return;
         }
         const cloudHash = hashOf(r.data.data);

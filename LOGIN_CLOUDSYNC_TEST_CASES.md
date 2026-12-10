@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v327`。
+> 当前缓存版本：`english-app-v328`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -16,12 +16,13 @@
 | 验证码生命周期 | LOGIN-018~019 | TC-021~026 | ✅ OTP / 限流 / 按钮相关改动 |
 | 登录页布局 | LOGIN-007~009、020 | TC-009、TC-010、TC-027、TC-028 | ✅ 登录页 CSS / 按钮改动 |
 | 自动同步 | LOGIN-011~012 | TC-012 | ✅ 云同步 / localStorage 键改动 |
+| 换设备首次登录同步 | SYNC-001 | TC-045 | ✅ `USER_ID`、`cloudsync_meta`、同步判向逻辑改动 |
 | 缓存更新 | LOGIN-010 | TC-011 | ✅ 每次发布 |
 | 首屏性能 | PERF-001~002 | TC-029~033、TC-039 | ✅ head/body 脚本、骨架、api-shim 数据加载相关改动 |
 | 发布与目录绑定 | PUBLISH-001 | TC-013、TC-034、TC-036~037 | ✅ 每次发布 |
 | 音频分流 | AUDIO-001 | TC-035 | ✅ 发布路径 / AUDIO_ORIGIN 改动 |
 | 回归脚本维护 | TEST-001 | TC-038、TC-044 | ✅ 新增/修改回归脚本、脚本入库时 |
-| 积分消费 P0 | SHOP-001 | TC-040~TC-043 | ✅ `points-shop.js`、`Points.earn`、`points_<UID>`、等级/余额相关改动 |
+| 积分消费 P0/P1 | SHOP-001~002 | TC-040~TC-048 | ✅ `points-shop.js`、`Points.earn`、消费四键白名单、导入合并、等级/余额相关改动 |
 
 ---
 
@@ -75,6 +76,8 @@
 | BUG-AUDIO-001 | 若把音频改为本地相对路径，WorkBuddy 站点需重新打包 620MB 音频且 SW 无法跨源缓存 | `AUDIO_ORIGIN` 分流被误改 | 保持 `AUDIO_ORIGIN` 分流：非 github.io 域名指向 GitHub Pages 音频；发布包不含音频 | TC-013、TC-035 |
 | BUG-TEST-001 | 核心回归脚本散落在临时工作区，清理工作区或换机器后丢失；`verify_login_regression.py` 的 TC-002/003 断言写反导致误报 FAIL | 脚本未入库；断言用捕获跳转请求判定，但落地后 `autologin` 参数被清理故捕获不到 | 17 个核心脚本入库到 `tests/regression/`；`verify_publish_sync.py` 路径改为基于 `__file__` 推导；TC-002/003 断言改为观察落地 URL 与 toast；新增 `tests/regression/README.md` | TC-038 |
 | BUG-SHOP-001 | 若消费直接扣 `points_<UID>.total`，会导致等级/`player_profile.xp` 回退；若消费数据用 `points_` 前缀，离线导入「取大值合并」会把已扣积分回滚；写流水/背包中途失败会「扣了钱没发货」 | `total` 同时承担等级依据与可花费余额两种角色；导入逻辑对 `points_` 取大值；三步写入无事务 | 新增 `frontend/points-shop.js` 独立领域层：只读 `total`、只写 `wallet_<UID>.spent`，余额 `total−spent` 现算；新前缀 `wallet_/inv_/ledger_/voucher_`；`checkout` 三步写入内存快照 + 异常回滚；`orderId=UID:itemId` 幂等；依赖注入不引用任何全局 | TC-040~TC-043 |
+| BUG-SYNC-001 | 换设备手机号登录成功后，云端积分/进度被新设备的空本机数据覆盖 | `USER_ID` 每台设备随机生成，`META_KEY = 'cloudsync_meta_' + USER_ID` 也随之不同；新设备无指纹时 `meta.hash` 为 `undefined`，`localChanged = meta.hash !== localHash` 恒为 `true`，`syncNow()` 走 push 分支 | 方案 A：`syncNow()` 在云端非空且 `!meta.hash` 时直接 `doApply(r.data.data)` 拉云端快照并写指纹，后续同步恢复常规判向；双份 `index.html`，SW v327→v328 | TC-045 |
+| BUG-SHOP-002 | 消费四键不进同步白名单会换设备丢失；离线导入若沿用 `points_` 取大值或整块覆盖，会回滚已扣积分、丢失已购装扮/券 | `_syncKeys()` 只白名单老前缀；`importAllData()` 对 `points_` 取大值、其余整块覆盖，且备份 UID 与当前 UID 不同 | P1：`_syncKeys()` 增加 `wallet_/inv_/ledger_/voucher_`（不含 `shop_device_id`）；导入时四键走专用合并——ledger 按 orderId 并集、spent 由流水重算、inv owned 并集/equipped 取新、voucher 核销态优先；points_ 保持原取大值逻辑 | TC-046~TC-048 |
 
 ---
 
@@ -134,6 +137,20 @@
 | TC-043 | 事务回滚与损坏数据容错 | 注入 `setItem` 在第 3 步抛错；wallet/inv/ledger 写入非法 JSON | 执行 checkout | 失败返回 `reason:'error'` 且三键全部回滚到购买前、余额不变、未拥有、无流水、无回调；损坏数据视为空态后可正常购买 | P0 |
 | TC-044 | 脚本入库且无浏览器依赖 | 换机器 / 清理临时工作区后 | `node --check` + `node tests/regression/verify_points_shop_p0.js` | 43 个断言全 PASS；脚本位于仓库内、不依赖 CDP/本地服务/临时绝对路径 | P1 |
 
+### 云同步方向（换设备首次登录，mock 纯逻辑）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-045 | 新设备首次登录必须先拉云端，不得覆盖进度 | mock `localStorage` 无 `cloudsync_meta_<新UID>`、本机积分 0；云端 `player_state.data.points.total=1200` | `node tests/regression/verify_new_device_first_login.js`（直接抽取 `frontend/index.html` 的 `_syncKeys` / `CloudSync` 源码，mock SDK 走完整 `sendCode → login → syncNow`） | 同步方向为 PULL；本机 `points_<新UID>` 恢复为 `total:1200`；云端数据未被覆盖；push 次数为 0。老设备「本地未变→pull」「本地有变→push」、新设备「云端为空→push」均 PASS；9 断言全绿 | P0 |
+
+### 积分商城 P1（同步白名单 + 导入合并）
+
+| 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
+|---|---|---|---|---|---|
+| TC-046 | 消费四键进入同步白名单 | mock localStorage 含 `points_/wallet_/inv_/ledger_/voucher_<UID>`、`shop_device_id`、无关键 | `node tests/regression/verify_shop_sync_p1.js`（抽取真实 `_syncKeys`） | 四键全部被收集并纳入 `player_state` 快照；`shop_device_id` 与无关键不收集 | P0 |
+| TC-047 | 跨设备导入合并，余额不被回滚 | 本机 total=800/spent=200/流水 1 条；备份 UID 不同、total=500/spent=999/流水 2 条（含重复 orderId） | 运行 `verify_shop_sync_p1.js` 场景 2 | ledger 按 orderId 去重剩 2 条；`wallet.spent=420`（流水重算，不是 999）；`points.total=800` 不被回滚；`inv.owned` 并集、`equipped` 取 updatedAt 新者；voucher 已核销态优先且新券按 id 并入；备份键迁移到当前 UID | P0 |
+| TC-048 | 老备份与损坏数据容错 | 双方都无流水但 `wallet.spent=200`；或 wallet/ledger/inv/voucher 为非法 JSON | 运行 `verify_shop_sync_p1.js` 场景 3/4 | 无流水时保留 spent=200 而不是清零；非法 JSON 按空态处理，导入整体不抛异常；16 断言全 PASS | P1 |
+
 ### 发布与目录绑定（v326）
 
 | 用例 ID | 场景 | 前置条件 | 操作 | 预期结果 | 优先级 |
@@ -142,7 +159,7 @@
 | TC-035 | 音频分流未被破坏 | 官方站点与 GitHub Pages 均已发布 | 两站点分别打开需要发音的页面，抓音频请求 URL 与状态码 | WorkBuddy 站点音频请求指向 `https://meedy2023.github.io/english-learning-app/audio/...` 且返回 `200 audio/mp3`；GitHub Pages 站点走同源 `audio/...` 且 200；`AUDIO_ORIGIN` 不得改为空串或相对路径 | P0 |
 | TC-036 | 双份文件一致且 LF 换行 | 修改 `index.html` / `sw.js` 后 | `git diff --numstat` 查看改动行数；`verify_publish_sync.py` 全量校验 | `frontend` 与 `docs` 的 `index.html`/`sw.js` 同步改动；diff 为个位数行而非整文件（CRLF 计数为 0）；`publish/` 与 `docs/`（排除 audio）逐字节一致 | P0 |
 | TC-037 | 构建脚本不重复注入 api-shim | 运行 `python build_static.py` 后 | 检查 `docs/index.html` 中 `api-shim.js` 出现次数与位置 | 恰好出现 1 次，且位于文档末尾主脚本之前；`<head>` 内无同步 `api-shim.js` 脚本；FCP 不回退 | P1 |
-| TC-038 | 回归脚本入库且可运行 | 换机器 / 清理临时工作区后 | 检查 `tests/regression/` 文件齐全；按 README 起前置服务后逐个运行 | 17 个核心脚本与 README 均在仓库内、无 `D:\workbuddy` 临时路径依赖；`py -3 -m py_compile *.py` 全通过；`verify_publish_sync.py` 无外部路径仍 PASS；`verify_login_regression.py` 的 TC-002/003 均 PASS | P1 |
+| TC-038 | 回归脚本入库且可运行 | 换机器 / 清理临时工作区后 | 检查 `tests/regression/` 文件齐全；按 README 起前置服务后逐个运行 | 核心脚本与 README 均在仓库内、无 `D:\workbuddy` 临时路径依赖；`py -3 -m py_compile *.py` 全通过；`verify_publish_sync.py` 无外部路径仍 PASS；`verify_login_regression.py` 的 TC-002/003 均 PASS | P1 |
 
 ---
 
@@ -167,6 +184,8 @@
 - `verify_grades_fastpath.py`：挂起 toefl.json 验证首屏年级列表不被大文件拖累（TC-039），参数 1 为 CDP 端口、默认 9222。
 - `verify_shim_function.py`：api-shim 改造后 grades/modules/words/search/progress 全接口功能回归（TC-039）。
 - `verify_points_shop_p0.js`：P0 领域层 Node 单测（TC-040~TC-044），无 CDP/服务依赖，直接 `node tests/regression/verify_points_shop_p0.js`。
+- `verify_new_device_first_login.js`：换设备首次登录同步方向 Node 单测（TC-045），抽取真实源码 + mock SDK，BUG-SYNC-001 已修复，9 断言全绿。
+- `verify_shop_sync_p1.js`：P1 白名单与导入合并 Node 单测（TC-046~048），抽取真实 `_syncKeys`/合并代码，16 断言全绿。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
 - `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
 
@@ -174,7 +193,7 @@
 
 1. ☐ 改 `frontend/index.html` 与 `docs/index.html` 双份，保持 LF 换行 → 过 TC-036。
 2. ☐ 递增 `frontend/sw.js` 与 `docs/sw.js` 的 `CACHE` 版本 → 过 TC-011。
-3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-044 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`。
+3. ☐ 本地 CDP / mock 验证通过 → 过 TC-001~TC-033、TC-038~TC-048 中本次改动涉及的用例（按第〇节索引）；涉及积分消费改动时必跑 `node tests/regression/verify_points_shop_p0.js`；涉及同步/指纹/USER_ID 改动时必跑 `node tests/regression/verify_new_device_first_login.js`（TC-045 必须为 PASS）；涉及消费四键/导入时必跑 `node tests/regression/verify_shop_sync_p1.js`（TC-046~048 必须为 PASS）。
 4. ☐ 运行 `python build_static.py`（如需重建）→ 过 TC-037；再运行 `python sync_publish.py` 生成 `publish/`。
 5. ☐ 部署 `C:\Users\omap\english_app\publish`（**不要部署 `docs/`**），确认分享链接不变 → 过 TC-034。
 6. ☐ 确认 `docs/audio` 45407 个 mp3 完整保留、线上音频请求 200 → 过 TC-035。
@@ -190,3 +209,4 @@
 - ❌ 不要让 `/api/grades` 走 `await loadData()` 全量路径：会被 toefl.json(1.1MB)/words.json(434KB) 解析拖住，手机端首页白屏 2-3s；必须用 `_gradesReady` 快速路径。
 - ❌ 不要让消费逻辑写 `points_<UID>.total`：等级与云端 XP 都读该字段，回退会造成不可逆回归；消费只写 `wallet_<UID>.spent`。
 - ❌ 不要用 `points_` 前缀存消费数据：离线导入对该前缀取大值合并，会把已扣积分回滚；必须用 `wallet_/inv_/ledger_/voucher_` 新前缀。
+- ❌ 不要把「无 `cloudsync_meta_<UID>` 指纹」判为「本机有变化」：新设备 `USER_ID` 与旧机不同、必然无指纹，直接 push 会覆盖云端进度（BUG-SYNC-001 / TC-045）；首次登录须先确认云端快照再决定方向。

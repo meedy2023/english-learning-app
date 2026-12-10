@@ -37,6 +37,8 @@
 | `verify_shim_function.py` | TC-039 | CDP + 8765 | api-shim 改造后全接口功能回归 |
 | `verify_publish_sync.py` | TC-013/036/037 | 无（纯文件） | publish/ 与 docs/ 逐字节一致校验 |
 | `verify_points_shop_p0.js` | TC-040~044 | 无（Node 纯逻辑） | 积分消费领域层 43 断言：链路隔离/幂等/余额/异常分支/回滚/损坏数据容错 |
+| `verify_new_device_first_login.js` | TC-045 | 无（Node 纯逻辑） | 抽取 `index.html` 真实 `_syncKeys`/`CloudSync` 源码 + mock SDK，验证新设备首次登录 pull/push 方向；9 断言全绿（BUG-SYNC-001 已修复） |
+| `verify_shop_sync_p1.js` | TC-046~048 | 无（Node 纯逻辑） | 抽取真实 `_syncKeys`/导入合并代码，验证消费四键白名单、ledger 去重、spent 流水重算、inv/voucher 合并与容错；16 断言全绿 |
 
 ## 运行方式
 
@@ -49,6 +51,8 @@ py -3 verify_login_regression.py       # 线上类：直接访问线上
 py -3 verify_firstpaint_opt.py http://127.0.0.1:8766/index.html  # 首屏类：URL 作参数
 py -3 verify_publish_sync.py           # 文件校验：无外部依赖
 node verify_points_shop_p0.js          # 积分消费 P0：Node 纯逻辑，无 CDP/服务依赖
+node verify_new_device_first_login.js  # 换设备首次登录同步方向：Node 纯逻辑（TC-045）
+node verify_shop_sync_p1.js            # P1 白名单与导入合并：Node 纯逻辑（TC-046~048）
 ```
 
 脚本输出中带 `PASS` / `FAIL` 结论或关键指标，详细判定标准见 `LOGIN_CLOUDSYNC_TEST_CASES.md` 对应用例。
