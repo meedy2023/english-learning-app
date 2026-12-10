@@ -28,13 +28,15 @@ cmd('Page.navigate', {'url': GH}); time.sleep(5)
 print('初始 URL:', ev('location.href'))
 print('canLogin:', ev('CloudSync.canLogin()'))
 
-# TC-002: 点头像 -> openLogin() 跳转
-ev('openLogin()'); time.sleep(3)
+# TC-002（v339）: 点头像 -> openLogin() 在当前页打开登录页，不外跳浏览器
+before = ev('location.href')
+ev('openLogin()'); time.sleep(2)
 url_after = ev('location.href')
 print('openLogin 后 URL:', url_after)
-landed = 'english-learning-ket.app.workbuddy.host' in str(url_after)
-print('落地登录页 active:', ev("document.getElementById('view-login').classList.contains('active')"))
-print('TC-002 结论:', 'PASS' if landed and 'autologin=1' not in str(url_after) and 'sharecode=ECJMTYB3H4' in str(url_after) else 'FAIL')
+stayed = str(url_after) == str(before) and 'autologin=1' not in str(url_after)
+login_active = ev("document.getElementById('view-login').classList.contains('active')")
+print('当前页登录页 active:', login_active)
+print('TC-002 结论:', 'PASS' if stayed and login_active is True else 'FAIL')
 
 # 重新回 GH 测 TC-003
 cmd('Page.navigate', {'url': GH}); time.sleep(5)

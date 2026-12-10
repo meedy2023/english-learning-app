@@ -48,7 +48,10 @@
 | `verify_points_backup_removed.js` | TC-059 | 无（Node 纯逻辑） | 积分页无备份/导入入口，底层同步函数保留供抽取，双份一致；30 断言全绿 |
 | `verify_top_avatar.js` | TC-060 | 无（Node 纯逻辑） | 顶栏头像换装 glyph/稀有度描边、兑换/切页/启动刷新、积分页无预览；24 断言全绿 |
 | `verify_version_probe.js` | TC-061 | 无（Node 纯逻辑） | version.json 线上探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载；22 断言全绿（BUG-CACHE-003） |
-| `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v338；21 断言全绿（BUG-SETTINGS-001） |
+| `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v339；21 断言全绿（BUG-SETTINGS-001） |
+| `verify_avatar_stay_in_app.js` | TC-063 | 无（Node 纯逻辑） | `openLogin` 无外跳（location.href/autologin/home）、保留当前页 switchView('login')、历史 autologin 入口兼容、双份一致与版本 v339；18 断言全绿（BUG-PWA-002） |
+| `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | TC-016/063 | CDP + 8765 | 非云域名点击头像不外跳、当前页打开登录页（v339 起） |
+| `verify_login_tc002_003b.py` / `verify_login_regression.py` | TC-002/003 | CDP + 9222 | GH 域名点头像 URL 不变、登录页 active、无云端请求 |
 
 ## 运行方式
 

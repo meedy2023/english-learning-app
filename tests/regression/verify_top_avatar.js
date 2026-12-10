@@ -7,7 +7,7 @@
  *  3) 无效 id / 非 avatar 类 → 回退默认，不抛错
  *  4) 兑换/装备/切页/启动均调用 updateTopAvatar（静态校验真实源码）
  *  5) 积分详情页无 renderAvatarHtml 预览，商城余额卡保留 1 处
- *  6) 双份一致、纯 LF、版本 v338
+ *  6) 双份一致、纯 LF、版本 v339
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -111,8 +111,8 @@ check('商城余额卡保留 renderAvatarHtml（1 处）', (HTML.match(/\$\{rend
 console.log('\n=== 场景 6：双份一致与版本 ===');
 const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v338', /<meta name="app-version" content="v338">/.test(HTML));
-check('SW 缓存版本 v338', /english-app-v338/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v339', /<meta name="app-version" content="v339">/.test(HTML));
+check('SW 缓存版本 v339', /english-app-v339/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

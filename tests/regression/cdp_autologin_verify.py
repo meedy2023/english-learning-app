@@ -38,14 +38,14 @@ print('currentView after openLogin:', ev('typeof currentView !== "undefined" ? c
 print('login view visible:', ev("document.getElementById('view-login').classList.contains('active') || getComputedStyle(document.getElementById('view-login')).display !== 'none'"))
 
 print()
-print('========== 场景2：非云域名(GitHub Pages) openLogin 触发跳转 ==========')
-# 覆盖 origin 模拟 GitHub Pages，并 stub location.href 赋值以捕获跳转目标
+print('========== 场景2（v339）：非云域名(GitHub Pages) openLogin 不外跳，当前页开登录页 ==========')
 nav('http://127.0.0.1:8765/index.html')
-# 先验证 openLogin 源码里含 autologin 跳转逻辑
+# openLogin 源码不应再含 autologin 外跳逻辑
 src = ev('openLogin.toString()')
-print('openLogin 含 autologin 跳转:', 'autologin=1' in str(src))
-print('openLogin 含 canLogin 判断:', 'canLogin' in str(src))
-# 用 defineProperty 覆盖 origin + canLogin，捕获 href 赋值
+print('openLogin 无 autologin 跳转:', 'autologin' not in str(src))
+print('openLogin 无 location.href:', 'location.href' not in str(src))
+print('openLogin 含 switchView(login):', "switchView('login')" in str(src))
+# 模拟非云域名，验证点击头像后当前页切到登录页且不导航
 ev("""
 try {
   Object.defineProperty(location, 'origin', {get:function(){return 'https://meedy2023.github.io';}, configurable:true});
@@ -63,7 +63,8 @@ try {
 """)
 ev('openLogin()')
 time.sleep(0.5)
-print('跳转目标 __navTo:', ev('window.__navTo'))
+print('跳转目标 __navTo（应为 None）:', ev('window.__navTo'))
+print('当前页登录视图 active（应为 True）:', ev("document.getElementById('view-login').classList.contains('active')"))
 print('defProp 错误:', ev('window.__navErr || "none"'))
 
 print()

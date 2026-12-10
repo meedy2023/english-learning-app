@@ -23,10 +23,10 @@ def ev(expr):
 
 cmd('Page.enable'); cmd('Runtime.enable'); cmd('Network.enable')
 
-print('========== 场景2（修正）：非云域名 openLogin 实际导航请求 ==========')
+print('========== 场景2（v339）：非云域名 openLogin 不再外跳，当前页打开登录页 ==========')
 cmd('Page.navigate', {'url': 'http://127.0.0.1:8765/index.html'})
 time.sleep(4)
-# stub canLogin=false，并给 home 一个本地可观测的探针 URL（带 query 体现 autologin 拼接）
+# stub canLogin=false，并给 home 一个本地可观测的探针 URL
 ev("CloudSync.canLogin = function(){ return false; }; CloudSync.home = 'http://127.0.0.1:8765/probe.html?x=1'; 'ok'")
 events.clear()
 ev('openLogin()')
@@ -34,10 +34,12 @@ time.sleep(3)
 ev('1')  # pump 积压的 CDP 事件
 navs = [e for e in events if e.get('method') == 'Network.requestWillBeSent'
         and e['params'].get('type') == 'Document'
-        and 'autologin=1' in e['params']['request']['url']]
-print('捕获到带 autologin=1 的导航请求数:', len(navs))
-for n in navs[:3]:
-    print('  URL:', n['params']['request']['url'])
-print('结论:', 'PASS - 非云域名点击头像自动带 autologin=1 跳转' if navs else 'FAIL')
+        and ('autologin=1' in e['params']['request']['url']
+             or 'probe.html' in e['params']['request']['url'])]
+login_active = ev("document.getElementById('view-login').classList.contains('active')")
+print('捕获到外跳导航请求数（应为 0）:', len(navs))
+print('登录页 active（应为 True）:', login_active)
+print('结论:', 'PASS - 非云域名点击头像不外跳、当前页打开登录页'
+      if not navs and login_active is True else 'FAIL')
 
 w.close()

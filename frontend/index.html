@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v338 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v339 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v338">
+  <meta name="app-version" content="v339">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -25,7 +25,7 @@
       } catch (e) { return DEFAULT_SC; }
     }
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v338';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v339';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -6406,16 +6406,12 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
   let loginReturnView = 'home';
   let loginReturnTitle = null;
   function openLogin() {
-    // 不支持云登录的域名（如 GitHub Pages）：直接跳到云站点并自动打开登录页，
-    // 跳过中间“前往云同步入口”引导，对用户无感知。
-    if (window.CloudSync && typeof CloudSync.canLogin === 'function' && !CloudSync.canLogin()) {
-      try {
-        var home = CloudSync.home;
-        var sep = home.indexOf('?') >= 0 ? '&' : '?';
-        window.location.href = home + sep + 'autologin=1';
-      } catch (e) {}
-      return;
-    }
+    // 点击头像一律在当前 App / 页面内打开「账号与云同步」页，不再自动跳到外部浏览器。
+    // 旧逻辑：非云站点域名（GitHub Pages、以及从主屏打开的 PWA 因 origin 不带 sharecode 被判为非云域名）
+    // 会用 location.href 跳到云站点，导致 PWA 被系统 Safari 接管、地址栏透出；同时两个域名各自维护
+    // 独立的 localStorage，跳过去后读到另一份缓存数据（头像/积分不一致）。
+    // 现在：无论当前域名是否支持云登录，都只做 switchView('login')，不导航、不换 origin。
+    // 若当前域名不支持云登录，登录页内已有「前往云同步入口」引导，由用户自主决定，不再强制跳出。
     if (currentView && currentView !== 'login') {
       loginReturnView = currentView;
       const _t = document.getElementById('topbar-title');
@@ -6554,7 +6550,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v338');
+    u.searchParams.set('_v', 'v339');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

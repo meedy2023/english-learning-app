@@ -56,11 +56,14 @@ toast = str(ev("document.getElementById('toast').textContent"))
 print('toast:', toast)
 # TC-003：域名拦截 —— 不请求云端 + 中文提示
 print('TC-003 结论:', 'PASS' if ev('CloudSync.canLogin()') is False and len(otp_reqs) == 0 and '云登录请前往' in toast else 'FAIL')
-# TC-002：GH 页点头像应跳转云站点（落地后 autologin 参数会被清理，故观察落地 URL）
-ev('openLogin()'); time.sleep(3)
+# TC-002（v339）：GH 页点头像在当前页打开登录页，不外跳云站点
+before = str(ev('location.href'))
+ev('openLogin()'); time.sleep(2)
 after = str(ev('location.href'))
+login_active = ev("document.getElementById('view-login').classList.contains('active')")
 print('openLogin 后 URL:', after)
-print('TC-002 结论:', 'PASS' if 'english-learning-ket.app.workbuddy.host' in after else 'FAIL')
+print('当前页登录页 active:', login_active)
+print('TC-002 结论:', 'PASS' if after == before and login_active is True else 'FAIL')
 
 print()
 print('=== TC-014：云站点正式入口与登录页 ===')
