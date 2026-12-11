@@ -1,13 +1,13 @@
 /*
- * TC-066：四系16款头像体系 + Q版头像框 + 旧id无感迁移（BUG-AVATAR-002）
+ * TC-066：五系20款头像体系 + Q版头像框 + 旧id无感迁移（BUG-AVATAR-002）
  * 加载真实 frontend/points-shop.js（vm 最小 storage 桩），并静态校验 frontend/index.html：
- *   1. 目录共 16 款，四系（cute/school/tech/hero）各 4 款，每系 stage 1-4 齐全
+ *   1. 目录共 16 款，五系（cute/school/tech/hero/girl）各 4 款，每系 stage 1-4 齐全
  *   2. 保留全部 12 个旧 id，价格/needLevel 不变（无感迁移，已装备用户不掉回默认）
  *   3. 新增 4 个传说 id（price 400 → legendary），稀有度派生正确
  *   4. index.html 含 SHOP_SERIES/SHOP_STAGE_BADGE/avatarArtHtml、Q版框 CSS、系列筛选页签
  *   5. avatarArtHtml 真实执行：插画 img + 稀有度描边 + 阶段角标 + 系列标签
  *   6. 顶栏 updateTopAvatar 未被破坏（仍在 getEquippedAvatar 后）
- *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v350
+ *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v351
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -54,11 +54,11 @@ let PointsShop = shopSandbox.module.exports;
 if (!PointsShop || !PointsShop.Catalog) PointsShop = shopSandbox.exports;
 check('points-shop.js 可加载且暴露 Catalog', !!(PointsShop && PointsShop.Catalog));
 
-console.log('\n=== 场景 1：目录 16 款、四系各 4 款、stage 齐全 ===');
+console.log('\n=== 场景 1：目录 20 款、五系各 4 款、stage 齐全 ===');
 const all = PointsShop.Catalog.list('all');
-check('目录共 16 款', all.length === 16, String(all.length));
-check('avatar 分类共 16 款', PointsShop.Catalog.list('avatar').length === 16);
-const SERIES_KEY = ['cute', 'school', 'tech', 'hero'];
+check('目录共 20 款', all.length === 20, String(all.length));
+check('avatar 分类共 20 款', PointsShop.Catalog.list('avatar').length === 20);
+const SERIES_KEY = ['cute', 'school', 'tech', 'hero', 'girl'];
 SERIES_KEY.forEach(function (sk) {
   const items = all.filter(function (i) { return i.series === sk; });
   check('系列 ' + sk + ' 共 4 款', items.length === 4, String(items.length));
@@ -80,7 +80,7 @@ Object.keys(LEGACY).forEach(function (id) {
   if (it) {
     check('旧 id ' + id + ' 价格/等级不变', it.price === LEGACY[id][0] && it.needLevel === LEGACY[id][1],
       it.price + '/' + it.needLevel + ' 期望 ' + LEGACY[id].join('/'));
-    check('旧 id ' + id + ' 归入四系之一', SERIES_KEY.indexOf(it.series) >= 0);
+    check('旧 id ' + id + ' 归入五系之一', SERIES_KEY.indexOf(it.series) >= 0);
   }
 });
 
@@ -98,11 +98,11 @@ all.forEach(function (i) { rarities[i.rarity] = (rarities[i.rarity] || 0) + 1; }
 check('四档稀有度均出现', ['common', 'rare', 'epic', 'legendary'].every(function (r) { return rarities[r] > 0; }), JSON.stringify(rarities));
 
 console.log('\n=== 场景 5：Q版头像框 + 系列筛选静态校验 ===');
-check('SHOP_SERIES 四系配色表存在', HTML.indexOf('const SHOP_SERIES') >= 0 && (HTML.match(/cute:|school:|tech:|hero:/g) || []).length >= 4);
+check('SHOP_SERIES 五系配色表存在', HTML.indexOf('const SHOP_SERIES') >= 0 && (HTML.match(/cute:|school:|tech:|hero:|girl:/g) || []).length >= 5);
 check('SHOP_STAGE_BADGE 阶段角标存在', HTML.indexOf('SHOP_STAGE_BADGE') >= 0 && HTML.indexOf('👑') >= 0);
 check('avatarArtHtml 函数存在', HTML.indexOf('function avatarArtHtml') >= 0);
 check('Q版框 CSS .avatar-art 存在', HTML.indexOf('.avatar-art') >= 0 && HTML.indexOf('.art-stage') >= 0);
-check('系列筛选页签 data-shop-series 存在', HTML.indexOf('id="shop-series-tabs"') >= 0 && (HTML.match(/data-shop-series=/g) || []).length === 5);
+check('系列筛选页签 data-shop-series 存在', HTML.indexOf('id="shop-series-tabs"') >= 0 && (HTML.match(/data-shop-series=/g) || []).length === 6);
 check('setShopSeries 函数存在', HTML.indexOf('function setShopSeries') >= 0);
 check('renderShop 含系列筛选分支', HTML.indexOf("i.series === _shopSeries") >= 0);
 check('商城卡含系列标签 shop-series-tag', HTML.indexOf('shop-series-tag') >= 0);
@@ -141,7 +141,7 @@ console.log('\n=== 场景 6：avatarArtHtml 真实执行（Q版框结构）===')
   check('Q版框缺 series/stage 字段不抛错（兼容旧桩）', safe);
 })();
 
-console.log('\n=== 场景 6.5：16 款插画资源路径随商品目录下发 ===');
+console.log('\n=== 场景 6.5：20 款插画资源路径随商品目录下发 ===');
 all.forEach(function (i) {
   check(i.id + ' 含插画 art 字段', i.art === 'avatars/' + i.id + '.webp', i.art);
 });
@@ -155,9 +155,9 @@ check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v350', /<meta name="app-version" content="v350">/.test(HTML));
-check('SW 缓存版本 v350', /english-app-v350/.test(SW));
-check('version.json 版本 v350', /"version"\s*:\s*"v350"/.test(VJ));
+check('内嵌 app-version v351', /<meta name="app-version" content="v351">/.test(HTML));
+check('SW 缓存版本 v351', /english-app-v351/.test(SW));
+check('version.json 版本 v351', /"version"\s*:\s*"v351"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);

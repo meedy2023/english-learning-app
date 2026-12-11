@@ -68,7 +68,12 @@
     { id: 'avatar_unicorn', name: '竞技·见习',     category: 'avatar', price: 220, glyph: '⚔️', needLevel: 2, desc: '见习小勇士，初次上场',     series: 'hero',   stage: 1, meta: { audience: 'boy' } },
     { id: 'avatar_hero',    name: '竞技·卫士',     category: 'avatar', price: 240, glyph: '🛡️', needLevel: 2, desc: '盾牌小卫士，守护队友',     series: 'hero',   stage: 2, meta: { audience: 'boy' } },
     { id: 'avatar_forest',  name: '竞技·冠军',     category: 'avatar', price: 200, glyph: '🏆', needLevel: 1, desc: '竞技小冠军，勇夺第一',     series: 'hero',   stage: 3, meta: { audience: 'all' } },
-    { id: 'avatar_hero_4',  name: '竞技·传说',     category: 'avatar', price: 400, glyph: '🔥', needLevel: 2, desc: '传说小勇者，热血不灭',     series: 'hero',   stage: 4, meta: { audience: 'boy' } }
+    { id: 'avatar_hero_4',  name: '竞技·传说',     category: 'avatar', price: 400, glyph: '🔥', needLevel: 2, desc: '传说小勇者，热血不灭',     series: 'hero',   stage: 4, meta: { audience: 'boy' } },
+    // ---- 女孩成长系（参考图女孩形象，四阶成长）----
+    { id: 'avatar_girl_1',  name: '女孩·初心',     category: 'avatar', price: 180, glyph: '🎀', needLevel: 1, desc: '蝴蝶结女孩，元气上学',     series: 'girl',   stage: 1, meta: { audience: 'girl' } },
+    { id: 'avatar_girl_2',  name: '女孩·徽章',     category: 'avatar', price: 180, glyph: '💗', needLevel: 1, desc: '戴上荣誉徽章，越来越棒',   series: 'girl',   stage: 2, meta: { audience: 'girl' } },
+    { id: 'avatar_girl_3',  name: '女孩·学士',     category: 'avatar', price: 240, glyph: '📚', needLevel: 2, desc: '学位披风小才女，学识满满', series: 'girl',   stage: 3, meta: { audience: 'girl' } },
+    { id: 'avatar_girl_4',  name: '女孩·皇冠',     category: 'avatar', price: 400, glyph: '👑', needLevel: 2, desc: '金冠奖杯女孩，闪亮之星',     series: 'girl',   stage: 4, meta: { audience: 'girl' } }
   ];
   var CATALOG = CATALOG_RAW.map(function (item) {
     var copy = {};

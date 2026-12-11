@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v350';
+const CACHE = 'english-app-v351';
 const ASSETS = [
   './',
   './index.html',
@@ -32,6 +32,10 @@ const ASSETS = [
   './avatars/avatar_hero.webp',
   './avatars/avatar_forest.webp',
   './avatars/avatar_hero_4.webp',
+  './avatars/avatar_girl_1.webp',
+  './avatars/avatar_girl_2.webp',
+  './avatars/avatar_girl_3.webp',
+  './avatars/avatar_girl_4.webp',
 ];
 
 self.addEventListener('install', (e) => {

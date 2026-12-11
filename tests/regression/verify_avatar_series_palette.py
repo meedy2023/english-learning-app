@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TC-068：四系头像内部色系统一（BUG-AVATAR-004）。
+"""TC-068：五系头像内部色系统一（BUG-AVATAR-004）。
 
 读取 frontend/avatars 与 docs/avatars 的真实 WebP，采样每张图左上角背景色，
-按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v350。
+按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v351。
 纯文件校验，无 CDP / 服务依赖。
 """
 import colorsys
@@ -39,6 +39,7 @@ SERIES = {
     "school": (["avatar_pixel", "avatar_ice", "avatar_star", "avatar_school_4"], (160, 215)),
     "tech": (["avatar_ocean", "avatar_space", "avatar_racer", "avatar_tech_4"], (210, 260)),
     "hero": (["avatar_unicorn", "avatar_hero", "avatar_forest", "avatar_hero_4"], (345, 360, 0, 15)),
+    "girl": (["avatar_girl_1", "avatar_girl_2", "avatar_girl_3", "avatar_girl_4"], (330, 355)),
 }
 
 
@@ -58,7 +59,7 @@ def in_range(h, ranges):
     return ranges[0] <= h <= ranges[1] or ranges[2] <= h <= ranges[3]
 
 
-print("\n=== 场景 1：四系内部色系统一 ===")
+print("\n=== 场景 1：五系内部色系统一 ===")
 for series, (ids, ranges) in SERIES.items():
     hues = []
     for aid in ids:
@@ -91,9 +92,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v350", '<meta name="app-version" content="v350">' in html)
-check("SW 缓存版本 v350", "english-app-v350" in sw)
-check("version.json 版本 v350", '"version":"v350"' in vj)
+check("内嵌版本 v351", '<meta name="app-version" content="v351">' in html)
+check("SW 缓存版本 v351", "english-app-v351" in sw)
+check("version.json 版本 v351", '"version":"v351"' in vj)
 for aid in sum([ids for ids, _ in SERIES.values()], []):
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

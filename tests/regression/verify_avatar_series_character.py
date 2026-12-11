@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TC-069：四系头像内部为同一角色的成长递进（BUG-AVATAR-005）。
+"""TC-069：五系头像内部为同一角色的成长递进（BUG-AVATAR-005）。
 
 读取 frontend/avatars 与 docs/avatars 的真实 WebP：
 ① 采样角色脸部区（排除奖章框与装备），以 MAD 校验同系列四款是同一角色；
 ② 采样全图，校验四款两两不同（防止四款被做成一模一样），且普通款与传说款
    必须有可见的等级差异；
-③ 校验双份资源一致、SW 预缓存与版本 v350。
+③ 校验双份资源一致、SW 预缓存与版本 v351。
 纯文件校验，无 CDP / 服务依赖。
 """
 import os
@@ -42,6 +42,7 @@ SERIES = {
     "school": ["avatar_pixel", "avatar_ice", "avatar_star", "avatar_school_4"],
     "tech": ["avatar_ocean", "avatar_space", "avatar_racer", "avatar_tech_4"],
     "hero": ["avatar_unicorn", "avatar_hero", "avatar_forest", "avatar_hero_4"],
+    "girl": ["avatar_girl_1", "avatar_girl_2", "avatar_girl_3", "avatar_girl_4"],
 }
 ALL_IDS = [x for ids in SERIES.values() for x in ids]
 
@@ -104,9 +105,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v350", '<meta name="app-version" content="v350">' in html)
-check("SW 缓存版本 v350", "english-app-v350" in sw)
-check("version.json 版本 v350", '"version":"v350"' in vj)
+check("内嵌版本 v351", '<meta name="app-version" content="v351">' in html)
+check("SW 缓存版本 v351", "english-app-v351" in sw)
+check("version.json 版本 v351", '"version":"v351"' in vj)
 for aid in ALL_IDS:
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

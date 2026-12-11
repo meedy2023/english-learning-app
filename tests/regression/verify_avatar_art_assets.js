@@ -1,11 +1,11 @@
 /*
- * TC-067：豆包风格 16 款插画头像资源接入（BUG-AVATAR-003）
+ * TC-067：五系 20 款插画头像资源接入（BUG-AVATAR-003）
  * 校验：
  *   1. frontend/avatars 与 docs/avatars 均含 16 张 WebP，逐字节一致且非空
- *   2. points-shop.js 真实加载后，16 款商品 art 字段全部指向 avatars/<id>.webp
+ *   2. points-shop.js 真实加载后，20 款商品 art 字段全部指向 avatars/<id>.webp
  *   3. avatarArtHtml / renderAvatarHtml 真实执行，渲染 <img class="art-img"> 且保留 glyph 兜底
  *   4. sw.js ASSETS 预缓存全部 16 张头像；index.html 顶栏/商城插画化路径存在
- *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v350
+ *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v351
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -31,13 +31,14 @@ function check(name, cond, detail) {
 }
 
 const IDS = [
+  'avatar_girl_1', 'avatar_girl_2', 'avatar_girl_3', 'avatar_girl_4',
   'avatar_dino', 'avatar_garden', 'avatar_bakery', 'avatar_cute_4',
   'avatar_pixel', 'avatar_ice', 'avatar_star', 'avatar_school_4',
   'avatar_ocean', 'avatar_space', 'avatar_racer', 'avatar_tech_4',
   'avatar_unicorn', 'avatar_hero', 'avatar_forest', 'avatar_hero_4'
 ];
 
-console.log('\n=== 场景 1：16 张 WebP 资源双份一致 ===');
+console.log('\n=== 场景 1：20 张 WebP 资源双份一致 ===');
 IDS.forEach(function (id) {
   const fp = path.join(FRONT, 'avatars', id + '.webp');
   const dp = path.join(DOCS, 'avatars', id + '.webp');
@@ -69,7 +70,7 @@ vm.runInContext(SHOP_SRC, sb, { filename: 'points-shop.js' });
 let PointsShop = sb.module.exports;
 if (!PointsShop || !PointsShop.Catalog) PointsShop = sb.exports;
 const all = PointsShop.Catalog.list('all');
-check('目录共 16 款', all.length === 16, String(all.length));
+check('目录共 20 款', all.length === 20, String(all.length));
 IDS.forEach(function (id) {
   const item = PointsShop.Catalog.get(id);
   check(id + ' art 字段正确', !!item && item.art === 'avatars/' + id + '.webp', item && item.art);
@@ -130,14 +131,14 @@ IDS.forEach(function (id) {
 check('顶栏头像读取 art 字段', HTML.indexOf("const art = item.art ||") >= 0);
 check('顶栏头像使用 backgroundImage', /btn\.style\.backgroundImage = 'url\("' \+ art \+ '"\)'/.test(HTML));
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v350 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v351 ===');
 check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v350', /<meta name="app-version" content="v350">/.test(HTML));
-check('SW 缓存版本 v350', /english-app-v350/.test(SW));
-check('version.json 版本 v350', /"version"\s*:\s*"v350"/.test(VJ));
+check('内嵌 app-version v351', /<meta name="app-version" content="v351">/.test(HTML));
+check('SW 缓存版本 v351', /english-app-v351/.test(SW));
+check('version.json 版本 v351', /"version"\s*:\s*"v351"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);
