@@ -5,7 +5,7 @@
  *   2. points-shop.js 真实加载后，20 款商品 art 字段全部指向 avatars/<id>.webp
  *   3. avatarArtHtml / renderAvatarHtml 真实执行，渲染 <img class="art-img"> 且保留 glyph 兜底
  *   4. sw.js ASSETS 预缓存全部 16 张头像；index.html 顶栏/商城插画化路径存在
- *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v351
+ *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v352
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -131,14 +131,14 @@ IDS.forEach(function (id) {
 check('顶栏头像读取 art 字段', HTML.indexOf("const art = item.art ||") >= 0);
 check('顶栏头像使用 backgroundImage', /btn\.style\.backgroundImage = 'url\("' \+ art \+ '"\)'/.test(HTML));
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v351 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v352 ===');
 check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v351', /<meta name="app-version" content="v351">/.test(HTML));
-check('SW 缓存版本 v351', /english-app-v351/.test(SW));
-check('version.json 版本 v351', /"version"\s*:\s*"v351"/.test(VJ));
+check('内嵌 app-version v352', /<meta name="app-version" content="v352">/.test(HTML));
+check('SW 缓存版本 v352', /english-app-v352/.test(SW));
+check('version.json 版本 v352', /"version"\s*:\s*"v352"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);

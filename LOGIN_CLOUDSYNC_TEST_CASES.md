@@ -1,7 +1,7 @@
 # 全站 Bug 修复记录 & 统一回归用例列表
 
 > 适用范围：`frontend/index.html`、`docs/index.html`、`sw.js`、WorkBuddy 云服务配置与双站点发布。
-> 当前缓存版本：`english-app-v351`。
+> 当前缓存版本：`english-app-v352`。
 > 云登录正式入口：`https://english-learning-ket.app.workbuddy.host/?sharecode=ECJMTYB3H4`
 > 本文件是**唯一回归入口**：每次修改后按第四节「发布前必须执行」逐项勾选，第二节每个 Bug 都必须有对应用例。
 
@@ -12,6 +12,7 @@
 | 分类 | Bug ID 范围 | 用例 ID 范围 | 改动时必须回归 |
 |---|---|---|---|
 | 登录失败 / 跨域 / 错误提示 | LOGIN-001~006、013~014 | TC-001~008、TC-014~015 | ✅ 登录页任何改动 |
+| 登录页布局 / 视觉精简 | LOGIN-020~021 | TC-027~028、TC-072 | ✅ 登录页按钮对齐、返回按钮样式、装饰登录头像移除，顶栏头像入口保留 |
 | 登录入口 / 跳转 | LOGIN-015~017、PWA-002 | TC-016~020、TC-063 | ✅ 顶栏 👤、登录页、设置页改动、PWA 点击头像跳转 |
 | 单入口归一 | ENTRY-001 | TC-064 | ✅ 顶部自愈脚本、`location.hostname` 域名判断、跳转白名单、音频 CDN 分流改动 |
 | 验证码生命周期 | LOGIN-018~019 | TC-021~026 | ✅ OTP / 限流 / 按钮相关改动 |
@@ -78,6 +79,7 @@
 | BUG-LOGIN-018 | 验证码无有效期限制，过期验证码仍可登录 | `pendingOtp` 不记录发送时间，`login()` 不校验时效 | `sendCode` 记录 `sentAt`；`login` 校验超过 5 分钟则清除并提示重新获取；验证码框下实时显示剩余有效期 | TC-021、TC-022、TC-023 |
 | BUG-LOGIN-019 | 短信限流提示为英文原文；按钮可连点触发服务端限流 | `_friendlyCloudError` 只翻译网络类错误，业务错误原样透传；获取验证码无重发冷却 | 限流英文错误映射为中文「操作太频繁：同一手机号 1 分钟只能发送 1 条验证码，请稍后再试」；发送成功或被限流后按钮进入 60 秒重发冷却（render 重绘保持、重复点击拦截） | TC-024、TC-025、TC-026 |
 | BUG-LOGIN-020 | 登录页两行输入框/按钮不对齐；返回按钮为大块边框样式抢视觉 | 两个按钮均为自适应宽度，「获取验证码」比「登录」宽，导致两行输入框宽度不同；返回按钮为实心边框按钮 | 两个按钮统一固定 96px 宽（输入框 flex:1 自然等宽、按钮左右对齐）；返回按钮改为轻量文字链接，保留 `closeLogin()` 返回功能 | TC-027、TC-028 |
+| BUG-LOGIN-021 | 账号与云同步页顶部有一个紫色圆形 👤 + ☁️ 云角标的装饰登录头像，与顶栏真实头像重复且无功能，用户要求「这个页面把登录头像去掉」 | 登录页早期按引导页样式设计了大号装饰头像（76px 紫圆 👤 + 云角标），实际登录状态由 `#cloud-sync-panel` 展示，顶部装饰头像既不可点也不反映真实装备形象，造成重复和视觉噪音 | 删除 `view-login` 内 76px 圆形头像容器（紫渐变底 👤 + ☁️ 角标），保留「登录后可在不同设备间同步积分、头像和学习进度」说明文案与云同步面板、返回按钮；顶栏 `#login-btn` 真实头像入口不动；SW v351→v352 | TC-072 |
 | BUG-PERF-001 | 首次打开白屏时间长，冷启动 FCP 约 388ms | `head` 内同步加载 `api-shim.js`、97KB 内联 fflate、725KB HTML 与 1.64MB 主脚本，阻塞首次绘制 | body 开头加骨架屏；`api-shim.js` 与内联 fflate 移到文档末尾主脚本前；`window.__hideSkeleton()` + 5s 兜底；SW v326 | TC-029~TC-033 |
 | BUG-PERF-002 | 手机浏览器打开首页仍有 2-3s 白屏（骨架期过长） | `api-shim.js` 的 `handleApi()` 对**所有**接口先 `await loadData()`，而 `loadData()` 要等 6 个 JSON（含 toefl.json 1.1MB、words.json 434KB，合计约 2MB）全部下载并 `JSON.parse` 完；首屏 `/api/grades` 只需年级列表却被大文件解析拖住，骨架屏一直显示到数据就绪 | 新增轻量 `_gradesReady`（只等 textbook.json 230KB，失败回退固定 6 年级）；`handleApi()` 内把 `api==='grades'` 提到 `await loadData()` 之前，直接返回 `_gradesReady`；`loadData()` 复用 `_gradesReady` 解析结果避免重复；SW v327 | TC-039 |
 | BUG-PUBLISH-001 | 从 `publish/` 部署生成新站点（新链接），原官方站点仍是旧版 | WorkBuddy 应用按本地目录绑定，`publish/` 无绑定记录 | 把官方应用 `wbapp_pzQ50aHYMA23knTYBxYXG7` 绑定目录改为 `publish/`；下线误建站点；重新部署验证链接不变 | TC-034 |
@@ -102,11 +104,12 @@
 | BUG-ENTRY-001 | 两个入口（GitHub Pages / WorkBuddy 官方站点）各自维护独立 `localStorage`，同一用户在其中一处登录、兑换装扮或同步积分，到另一处读不到，表现为「登录账号和云同步异常」、头像/积分显示成另一份缓存数据 | App 同时发布到 github.io 与 workbuddy.host 两个域名，浏览器按 origin 隔离存储；此前只在点击头像时取消了外跳（BUG-PWA-002），但两个入口本身仍各自可用、各存一份数据，未从根上统一 | 顶部自愈脚本 IIFE 开头加入「单入口归一」：用 `location.hostname` 判断，非官方域名（含 github.io）一律 `location.replace` 到 `https://english-learning-ket.app.workbuddy.host/` 并固定带 `sharecode=ECJMTYB3H4`、透传 `grade`/`view`/`_v`，随后 `return` 不与自愈重载竞争；`127.0.0.1`/`localhost`/`file:` 放行以保留本地开发与 CDP 自动化；判断用 hostname（vm 桩无该值自动跳过，兼容静态回归）；GitHub Pages 仅保留 mp3 静态资源作音频 CDN（`AUDIO_ORIGIN` 不变），index.html 不再是第二入口；SW v339→v340 | TC-064 |
 | BUG-AVATAR-001 | 统一到 WorkBuddy 站点登录后，商城点击装备，顶栏登录头像未变成装备形象（仍是默认 👤） | 云同步 `doApply()` 从云端拉取数据落地（`inv_<UID>` 装备随 `applyRemote` 写入）后只调 `updatePointsDisplay()`，没有刷新顶栏头像；`shopEquip()` 装备成功后也未像 `shopBuy()` 那样立即 `syncNow` 上云，刷新/换设备后易被云端旧数据覆盖回默认头像 | `doApply()` 在 `applyRemote` 后补 `updateTopAvatar()`（try/catch 保护），云端装备落地即刷新顶栏头像；`shopEquip()` 装备成功后补 `CloudSync.syncNow(true)` 立即上云（try/catch），避免刷新后被旧数据覆盖；SW v340→v341 | TC-065 |
 | BUG-AVATAR-002 | 头像均为散落 emoji（🟩🚀🦕🦸🐳🦄…），无角色/成长体系，不符合三年级小学生审美，升级没有「变强」的可见反馈 | 早期 12 款头像只是主题 emoji + 稀有度描边，彼此无关联、无系列归属与成长梯度 | 重构为四系16款（萌物/校园/科技/竞技 × 普通/稀有/史诗/传说）：保留全部 12 个旧 id 且价格/needLevel 零变化（无感迁移，已装备不掉回默认），新增 4 个传说 id（price 400→legendary，avatar_cute_4/school_4/tech_4/hero_4）；新增 Q 版头像框（圆形渐变底 + 放大 glyph + 稀有度描边 + 阶段角标 🌱⭐🎓👑 + 系列标签）、商城「系列」筛选页签；顶栏头像链路保持不变；SW v341→v342 | TC-066 |
-| TC-067 | 16 款头像替换为豆包风插画（角色插画 + 稀有度框） | 商城已上线四系16款头像；已装备旧头像用户可无感迁移 | `node tests/regression/verify_avatar_art_assets.js` | ① 16 张 WebP 在 `frontend/avatars/` 与 `docs/avatars/` 均存在且逐字节一致；② vm 加载真实 `points-shop.js`：16 款商品均带 `art=avatars/<id>.webp`；③ vm 执行 `avatarArtHtml`：商城卡渲染 `class="art-img"`、引用正确资源、保留 glyph 兜底与稀有度描边/阶段角标；④ vm 执行 `renderAvatarHtml`：商城余额卡预览引用正确资源；⑤ `sw.js` 预缓存 16 个 WebP，顶栏头像 `backgroundImage` 读取 art 字段；⑥ 双份 index/points-shop 逐字节一致、纯 LF、内嵌/SW/version.json 均 v351；97 断言全 PASS | P1 |
-| TC-068 | 四系头像内部色系统一 | 商城已上线 16 款插画头像；用户在同一系列内浏览多款装扮 | `py -3 tests/regression/verify_avatar_series_palette.py` | ① 真实读取 `frontend/avatars/` 与 `docs/avatars/` 的 16 张 WebP，双份逐字节一致；② 采样每张图左上角背景色转 HSV：萌物色相 190~210°（浅天蓝背景，蓝蛋仔学生角色）、校园 160~215°、科技 210~260°、竞技 345~360°/0~15°；③ 同系列四款最大色相差 < 45°；④ SW 预缓存 16 张头像；⑤ 双份代码纯 LF、内嵌/SW/version.json 均 v351；76 断言全 PASS | P1 |
-| TC-069 | 同系列四款为同一角色的成长递进（身份一致 + 等级差异明显） | 商城已上线 16 款插画头像；用户在同一系列内浏览普通→传说四款装扮 | `py -3 tests/regression/verify_avatar_series_character.py` | ① 真实读取 16 张 WebP，双份逐字节一致、512x512 且非空；② 脸部区（185,175)-(330,300) 转 64x64 数组，同系列四款与首款 MAD < 0.22（萌物 0.102/0.115/0.119、校园 0.136/0.092/0.153、科技 0.027/0.121/0.091、竞技 0.183/0.112/0.117）确保同一角色；③ 全图 96x96 数组两两 MAD > 0.04（萌物 min 0.062、校园 0.093、科技 0.117、竞技 0.065），且普通款与传说款差异 > 0.04（0.080/0.125/0.148/0.124）确保等级差异可见、四款不雷同；④ 双份代码纯 LF、内嵌/SW/version.json 均 v351、SW 预缓存 16 张；100 断言全 PASS | P1 |
-| TC-070 | 兑换头像点击缩略图可查看大图（灯箱预览） | 商城头像列表，用户想兑换前先看清头像细节 | `node tests/regression/verify_avatar_preview.js` | ① 静态校验缩略图按钮 CSS/灯箱 CSS/`openAvatarPreview`/`closeAvatarPreview`、onclick 绑定、点遮罩与 Esc 关闭、双份一致与版本 v351；② vm 抽取 `shopCardHtml`/`avatarArtHtml` 执行：头像卡含 `.avatar-thumb-btn` 且 onclick 指向该 id、保留 art-img 与兑换按钮，非头像商品不套预览；③ vm 抽取 `openAvatarPreview`/`closeAvatarPreview` 执行：灯箱含大图 img/名称/稀有度/系列角标/关闭按钮，可兑换显示价格+兑换按钮、装备中禁用、已拥有显示装备、等级不足显示需要 Lv 且无兑换按钮；④ `closeAvatarPreview` 从父节点移除灯箱。39 断言全绿 |
-| TC-071 | 新增第5系「女孩系」完整性（目录/页签/基线/预缓存） | 商城上线女孩系 4 款；用户按「🎀 女孩」筛选浏览 | `node tests/regression/verify_avatar_girl_series.js` | ① vm 加载真实 points-shop.js：目录共 20 款、五系各 4 款、女孩 4 个 id 价格/等级/稀有度基线（180/180/240/400，common/common/epic/legendary）、art 字段、audience=girl、stage 1-4 齐全；② 静态校验 SHOP_SERIES girl 配色、女孩筛选页签、SW 预缓存 4 张；③ 双份 index.html/points-shop.js 逐字节一致、纯 LF、版本 v351。30 断言全绿 |
+| TC-067 | 16 款头像替换为豆包风插画（角色插画 + 稀有度框） | 商城已上线四系16款头像；已装备旧头像用户可无感迁移 | `node tests/regression/verify_avatar_art_assets.js` | ① 16 张 WebP 在 `frontend/avatars/` 与 `docs/avatars/` 均存在且逐字节一致；② vm 加载真实 `points-shop.js`：16 款商品均带 `art=avatars/<id>.webp`；③ vm 执行 `avatarArtHtml`：商城卡渲染 `class="art-img"`、引用正确资源、保留 glyph 兜底与稀有度描边/阶段角标；④ vm 执行 `renderAvatarHtml`：商城余额卡预览引用正确资源；⑤ `sw.js` 预缓存 16 个 WebP，顶栏头像 `backgroundImage` 读取 art 字段；⑥ 双份 index/points-shop 逐字节一致、纯 LF、内嵌/SW/version.json 均 v352；97 断言全 PASS | P1 |
+| TC-068 | 四系头像内部色系统一 | 商城已上线 16 款插画头像；用户在同一系列内浏览多款装扮 | `py -3 tests/regression/verify_avatar_series_palette.py` | ① 真实读取 `frontend/avatars/` 与 `docs/avatars/` 的 16 张 WebP，双份逐字节一致；② 采样每张图左上角背景色转 HSV：萌物色相 190~210°（浅天蓝背景，蓝蛋仔学生角色）、校园 160~215°、科技 210~260°、竞技 345~360°/0~15°；③ 同系列四款最大色相差 < 45°；④ SW 预缓存 16 张头像；⑤ 双份代码纯 LF、内嵌/SW/version.json 均 v352；76 断言全 PASS | P1 |
+| TC-069 | 同系列四款为同一角色的成长递进（身份一致 + 等级差异明显） | 商城已上线 16 款插画头像；用户在同一系列内浏览普通→传说四款装扮 | `py -3 tests/regression/verify_avatar_series_character.py` | ① 真实读取 16 张 WebP，双份逐字节一致、512x512 且非空；② 脸部区（185,175)-(330,300) 转 64x64 数组，同系列四款与首款 MAD < 0.22（萌物 0.102/0.115/0.119、校园 0.136/0.092/0.153、科技 0.027/0.121/0.091、竞技 0.183/0.112/0.117）确保同一角色；③ 全图 96x96 数组两两 MAD > 0.04（萌物 min 0.062、校园 0.093、科技 0.117、竞技 0.065），且普通款与传说款差异 > 0.04（0.080/0.125/0.148/0.124）确保等级差异可见、四款不雷同；④ 双份代码纯 LF、内嵌/SW/version.json 均 v352、SW 预缓存 16 张；100 断言全 PASS | P1 |
+| TC-070 | 兑换头像点击缩略图可查看大图（灯箱预览） | 商城头像列表，用户想兑换前先看清头像细节 | `node tests/regression/verify_avatar_preview.js` | ① 静态校验缩略图按钮 CSS/灯箱 CSS/`openAvatarPreview`/`closeAvatarPreview`、onclick 绑定、点遮罩与 Esc 关闭、双份一致与版本 v352；② vm 抽取 `shopCardHtml`/`avatarArtHtml` 执行：头像卡含 `.avatar-thumb-btn` 且 onclick 指向该 id、保留 art-img 与兑换按钮，非头像商品不套预览；③ vm 抽取 `openAvatarPreview`/`closeAvatarPreview` 执行：灯箱含大图 img/名称/稀有度/系列角标/关闭按钮，可兑换显示价格+兑换按钮、装备中禁用、已拥有显示装备、等级不足显示需要 Lv 且无兑换按钮；④ `closeAvatarPreview` 从父节点移除灯箱。39 断言全绿 |
+| TC-071 | 新增第5系「女孩系」完整性（目录/页签/基线/预缓存） | 商城上线女孩系 4 款；用户按「🎀 女孩」筛选浏览 | `node tests/regression/verify_avatar_girl_series.js` | ① vm 加载真实 points-shop.js：目录共 20 款、五系各 4 款、女孩 4 个 id 价格/等级/稀有度基线（180/180/240/400，common/common/epic/legendary）、art 字段、audience=girl、stage 1-4 齐全；② 静态校验 SHOP_SERIES girl 配色、女孩筛选页签、SW 预缓存 4 张；③ 双份 index.html/points-shop.js 逐字节一致、纯 LF、版本 v352。30 断言全绿 |
+| TC-072 | 账号与云同步页无装饰登录头像 | 用户点击顶栏头像进入登录页 | `node tests/regression/verify_login_avatar_removed.js` | ① `view-login` 区块无 76px 圆形头像容器/紫渐变底/36px 👤/☁️ 云角标/头像阴影；② 保留页面标题、同步说明、`cloud-sync-panel`、返回按钮与 settings-card，div 开闭平衡；③ 顶栏 `#login-btn`/`openLogin()`/`updateTopAvatar()` 均保留；④ 双份一致、纯 LF、版本 v352。21 断言全绿 |
 | BUG-AVATAR-003 | 四系16款头像仍是 emoji/纯 SVG 字形，视觉简陋、不符合三年级小学生审美；用户对比豆包生成的插画风后要求全量替换 | v342 的 Q 版头像框只放大 glyph，缺少角色插画、表情、职业道具与马卡龙渐变背景，收藏感和成长反馈弱 | 按参考图生成 4 张 2×2 插画合图并切分为 16 张独立 WebP，落到 `frontend/avatars/` 与 `docs/avatars/`，SW 预缓存 16 个资源；商品目录新增 `art` 字段（`avatars/<id>.webp`），`avatarArtHtml`/`renderAvatarHtml` 改用 `<img class="art-img">`（glyph 退为 alt 无障碍兜底），顶栏头像用 `backgroundImage` 显示插画但保留 `textContent` glyph 兼容；保留 12 个旧 id、价格与 needLevel 零变化；SW v342→v343 | TC-067 |
 | BUG-AVATAR-004 | 16 款插画头像每个系列内部背景色跨度过大（萌物蓝/粉/绿/紫、校园蓝/粉/绿/金等），同一系列看起来不像一套，收藏与成长体系感被削弱 | v343 生成时逐张按角色题材取色，没有按系列锁定统一色系，导致同系列四款之间色相跳跃明显 | 以 v343 合图为构图参考重绘 4 张系列合图，统一色系：萌物=奶油粉/蜜桃、校园=清新蓝/薄荷、科技=蓝紫/电光蓝、竞技=红金；保留角色、道具、2×2 构图与稀有度框细节，裁掉生成水印并替换 16 张 WebP；SW v343→v344 | TC-068 |
 | BUG-AVATAR-005 | 同一系列的四款头像使用了四个不同角色（如萌物系探险蛋/兔耳蛋/博士蛋/女王蛋），升级时角色形象跳变，缺少「同一个角色变强」的成长连续感 | v344 统一色系时只锁定背景色，未锁定角色本身，四款仍按稀有度各配一个独立角色，导致同系列不像同一角色的成长阶段 | 以 v344 合图重新生成 4 张系列合图，每张四个象限强制为同一角色（同脸/同服装/同道具/同姿势），仅稀有度框与装饰密度随阶段递增；萌物=奶黄蛋仔探险家、校园=红领巾小学生、科技=蓝白机器人、竞技=红披风小骑士；保留色系、稀有度框细节、16 个 id 与价格等级；cv2 inpaint 去除右下角生成水印后切分为 16 张 WebP；SW v344→v345 | TC-069 |
@@ -202,61 +205,61 @@
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v351、只删 HTML 缓存条目（音频保留）、带 `_v=v351` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
+| TC-053 | 清缓存后仍显示旧页面，强制刷新自愈 | 设备残留旧 SW + 旧 HTML 缓存，`localStorage.__app_ver` 为空 | `node tests/regression/verify_cache_buster.js` | 首次进入：注销全部 SW、写标记 v352、只删 HTML 缓存条目（音频保留）、带 `_v=v352` 且保留 sharecode 重载；再次进入：不注销/不清/不重载；SW 注册 URL 透传查询串；双份一致、纯 LF、禁缓存 meta 存在；15 断言全 PASS | P0 |
 
 ### 桌面 PWA 版本卡旧修复（v331）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v351` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v351、带 `_v=v351` 且保留 sharecode 重载；④ 标记已 v351 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v351` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
+| TC-054 | 桌面 PWA 图标版本号卡旧、死锁自愈 | 旧 SW + 旧 HTML 缓存，版本号靠 fetch sw.js 读到旧值，`__app_ver` 标记可能被污染为 v330 | `node tests/regression/verify_pwa_version_fix.js` | ① head 含 `app-version=v352` meta，版本号直接读内嵌值、不发 fetch；② 无 meta 的老页面兜底 fetch 透传 sharecode + no-store；③ 标记为 v330（旧）时强制注销 SW、只删 HTML 缓存（音频保留）、写标记 v352、带 `_v=v352` 且保留 sharecode 重载；④ 标记已 v352 时不清理不重载；⑤ `clearAppCache` 注销 SW + 删 english-app 缓存 + 清标记 + 带 `_v=v352` 重载；⑥ SW 注册透传查询串并触发 update；19 断言全 PASS | P0 |
 
-| TC-061 | 缓存死锁：旧 HTML 内嵌版本==本地标记时仍能自愈到最新版 | 设备旧 SW 喂回旧 HTML（内嵌版本=旧值），`__app_ver` 标记恰好等于该旧值，服务端已上线新版本 | `node tests/regression/verify_version_probe.js` | ① `version.json` 存在、双份一致、版本=v351；② 快路径：标记≠内嵌时注销 SW + 重载到线上版本；③ 死锁兜底：标记==内嵌旧版 v336 但线上 v351 时，`fetch version.json`（透传 sharecode + no-store）→ 注销旧 SW + 重载到 v351；④ 桌面 PWA 无 sharecode 时自愈重载与 SW 注册都补默认 sharecode=ECJMTYB3H4；⑤ SW `activate` 清理旧缓存并 `clients.matchAll` 通知 `app-reload`，页面监听后重载；⑥ sw.js 不预缓存 version.json（探针须走网络）；⑦ 双份一致、内嵌/SW 均 v351、纯 LF；22 断言全 PASS | P0 |
+| TC-061 | 缓存死锁：旧 HTML 内嵌版本==本地标记时仍能自愈到最新版 | 设备旧 SW 喂回旧 HTML（内嵌版本=旧值），`__app_ver` 标记恰好等于该旧值，服务端已上线新版本 | `node tests/regression/verify_version_probe.js` | ① `version.json` 存在、双份一致、版本=v352；② 快路径：标记≠内嵌时注销 SW + 重载到线上版本；③ 死锁兜底：标记==内嵌旧版 v336 但线上 v352 时，`fetch version.json`（透传 sharecode + no-store）→ 注销旧 SW + 重载到 v352；④ 桌面 PWA 无 sharecode 时自愈重载与 SW 注册都补默认 sharecode=ECJMTYB3H4；⑤ SW `activate` 清理旧缓存并 `clients.matchAll` 通知 `app-reload`，页面监听后重载；⑥ sw.js 不预缓存 version.json（探针须走网络）；⑦ 双份一致、内嵌/SW 均 v352、纯 LF；22 断言全 PASS | P0 |
 
 ### 设置页备份/恢复移除（v339）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-062 | 设置页无备份/恢复数据入口 | 设置页早期含「💾 数据备份」分组与云同步已启用 | `node tests/regression/verify_settings_backup_removed.js` | ① `view-settings` 区块无「💾 数据备份」「☁️ 全部数据」「打包成一个文件」文案，无 `exportAllData()`/`importAllData()` 按钮、无「建议定期备份」提示；② 全页无「💾 数据备份」残留；③「ℹ️ 关于」分组的教材版本/应用版本/清除缓存完整保留；④ `view-settings` div 开闭标签平衡；⑤ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供 TC-045~048 抽取；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v351；21 断言全 PASS | P2 |
+| TC-062 | 设置页无备份/恢复数据入口 | 设置页早期含「💾 数据备份」分组与云同步已启用 | `node tests/regression/verify_settings_backup_removed.js` | ① `view-settings` 区块无「💾 数据备份」「☁️ 全部数据」「打包成一个文件」文案，无 `exportAllData()`/`importAllData()` 按钮、无「建议定期备份」提示；② 全页无「💾 数据备份」残留；③「ℹ️ 关于」分组的教材版本/应用版本/清除缓存完整保留；④ `view-settings` div 开闭标签平衡；⑤ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供 TC-045~048 抽取；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v352；21 断言全 PASS | P2 |
 
 ### 点击头像留在当前 App（v339）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-063 | 点击头像在当前 App 打开登录页，不外跳浏览器 | 主屏 PWA / 非云域名，顶栏头像已显示装扮 | `node tests/regression/verify_avatar_stay_in_app.js` + CDP `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | ① `openLogin()` 函数体内无 `window.location.href`/`autologin`/`CloudSync.home`/`location.replace`/`_blank`；② 保留 `switchView('login')` + `CloudSync.render()` + `loginReturnView`；③ 保留 `?autologin=1` URL 参数自动开登录页历史入口；④ 登录页保留「前往云同步入口」用户主动 `target=_blank` 链接；⑤ CDP 场景：非云域名点击头像 URL 不变、`view-login` active、无外跳导航请求；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v351；18 断言全 PASS | P0 |
-| TC-064 | 单入口归一：所有入口跳到 WorkBuddy 官方地址 | 从 GitHub Pages 或任意非官方域名打开 App | `node tests/regression/verify_single_entry.js` | ① 单入口归一位于顶部自愈脚本块内，用 `location.hostname` 判断（vm 桩无该值自动跳过）、`typeof _host === 'string'` 保护；② github.io 访问 → `location.replace` 到 `https://english-learning-ket.app.workbuddy.host/`、固定带 `sharecode=ECJMTYB3H4`、透传 `grade`/`view`/`_v`、随后 `return` 不与自愈重载竞争；③ 官方域名 / `127.0.0.1` / `localhost` / `file:` / vm 桩无 hostname 均不跳转；④ `AUDIO_ORIGIN` 仍指向 github.io 静态 mp3（音频 CDN 保留，跳转只作用于 index.html）；⑤ `openLogin()` 未恢复外跳，与单入口不冲突；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v351；28 断言全 PASS | P0 |
-| TC-065 | 云同步落地后顶栏头像刷新、装备立即上云 | 登录态，商城已装备头像装扮；云同步从云端拉取含装备数据 | `node tests/regression/verify_cloud_avatar_sync.js` | ① vm 桩真实执行 `doApply`：`applyRemote` 落地后调用 `updateTopAvatar()`（核心修复）；② 保留原行为：`updatePointsDisplay`/`writeMeta` 同步指纹/`updateSyncStatus`；③ 静态校验 `shopEquip` 装备成功后 `updateTopAvatar()` + `CloudSync.syncNow(true)` 立即上云且 try/catch 包裹；④ 双份逐字节一致、纯 LF、内嵌/SW 均 v351；12 断言全 PASS | P0 |
-| TC-066 | 四系16款头像体系 + Q版头像框 + 旧id无感迁移 | 商城已上线头像装扮；用户可能已装备旧头像 | `node tests/regression/verify_avatar_series.js` | ① vm 加载真实 `points-shop.js`：目录16款、四系(cute/school/tech/hero)各4款、每系 stage1-4 齐全；② 12 个旧 id 全部保留且价格/needLevel 零变化（无感迁移基线逐项比对）；③ 4 个新增传说 id price400→legendary、四档稀有度齐全；④ 静态：`SHOP_SERIES`/`SHOP_STAGE_BADGE`/`avatarArtHtml`、Q版框 CSS、系列筛选页签 `data-shop-series`(5)、`setShopSeries`、`i.series===_shopSeries`、商城卡系列标签；⑤ vm 真实执行 `avatarArtHtml`：圆形框+放大 glyph+稀有度描边+阶段角标+系列渐变底，缺字段兜底不抛错；⑥ 顶栏 `updateTopAvatar` 链路保留、双份 index/points-shop 逐字节一致、纯 LF、内嵌/SW/version.json 均 v351；78 断言全 PASS | P1 |
+| TC-063 | 点击头像在当前 App 打开登录页，不外跳浏览器 | 主屏 PWA / 非云域名，顶栏头像已显示装扮 | `node tests/regression/verify_avatar_stay_in_app.js` + CDP `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | ① `openLogin()` 函数体内无 `window.location.href`/`autologin`/`CloudSync.home`/`location.replace`/`_blank`；② 保留 `switchView('login')` + `CloudSync.render()` + `loginReturnView`；③ 保留 `?autologin=1` URL 参数自动开登录页历史入口；④ 登录页保留「前往云同步入口」用户主动 `target=_blank` 链接；⑤ CDP 场景：非云域名点击头像 URL 不变、`view-login` active、无外跳导航请求；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v352；18 断言全 PASS | P0 |
+| TC-064 | 单入口归一：所有入口跳到 WorkBuddy 官方地址 | 从 GitHub Pages 或任意非官方域名打开 App | `node tests/regression/verify_single_entry.js` | ① 单入口归一位于顶部自愈脚本块内，用 `location.hostname` 判断（vm 桩无该值自动跳过）、`typeof _host === 'string'` 保护；② github.io 访问 → `location.replace` 到 `https://english-learning-ket.app.workbuddy.host/`、固定带 `sharecode=ECJMTYB3H4`、透传 `grade`/`view`/`_v`、随后 `return` 不与自愈重载竞争；③ 官方域名 / `127.0.0.1` / `localhost` / `file:` / vm 桩无 hostname 均不跳转；④ `AUDIO_ORIGIN` 仍指向 github.io 静态 mp3（音频 CDN 保留，跳转只作用于 index.html）；⑤ `openLogin()` 未恢复外跳，与单入口不冲突；⑥ 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v352；28 断言全 PASS | P0 |
+| TC-065 | 云同步落地后顶栏头像刷新、装备立即上云 | 登录态，商城已装备头像装扮；云同步从云端拉取含装备数据 | `node tests/regression/verify_cloud_avatar_sync.js` | ① vm 桩真实执行 `doApply`：`applyRemote` 落地后调用 `updateTopAvatar()`（核心修复）；② 保留原行为：`updatePointsDisplay`/`writeMeta` 同步指纹/`updateSyncStatus`；③ 静态校验 `shopEquip` 装备成功后 `updateTopAvatar()` + `CloudSync.syncNow(true)` 立即上云且 try/catch 包裹；④ 双份逐字节一致、纯 LF、内嵌/SW 均 v352；12 断言全 PASS | P0 |
+| TC-066 | 四系16款头像体系 + Q版头像框 + 旧id无感迁移 | 商城已上线头像装扮；用户可能已装备旧头像 | `node tests/regression/verify_avatar_series.js` | ① vm 加载真实 `points-shop.js`：目录16款、四系(cute/school/tech/hero)各4款、每系 stage1-4 齐全；② 12 个旧 id 全部保留且价格/needLevel 零变化（无感迁移基线逐项比对）；③ 4 个新增传说 id price400→legendary、四档稀有度齐全；④ 静态：`SHOP_SERIES`/`SHOP_STAGE_BADGE`/`avatarArtHtml`、Q版框 CSS、系列筛选页签 `data-shop-series`(5)、`setShopSeries`、`i.series===_shopSeries`、商城卡系列标签；⑤ vm 真实执行 `avatarArtHtml`：圆形框+放大 glyph+稀有度描边+阶段角标+系列渐变底，缺字段兜底不抛错；⑥ 顶栏 `updateTopAvatar` 链路保留、双份 index/points-shop 逐字节一致、纯 LF、内嵌/SW/version.json 均 v352；78 断言全 PASS | P1 |
 
 ### 商城视觉风格（v332）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-055 | 商城配色与应用蓝紫渐变白底风一致 | 商城 CSS/JS 已被改为橙紫游戏化配色 | `node tests/regression/verify_shop_theme.js` | ① 商城 CSS 不含 `#ff7a45/#ffb020/#ffd591/#d48806/#b57a08/#8b4fc9/#9b8cff` 等跳色；② 余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章用 `#4f9fff→#6c63ff`；③ 卡片 16px 圆角白底 + 统一阴影，装备态浅蓝底；④ 稀有度四档灰→蓝→紫→深靛紫且 CSS 与 JS 表同步；⑤ 差额引导/积分详情入口/首页商城卡用应用蓝紫；⑥ SW v351 + 内嵌 v351 + 双份一致纯 LF；40 断言全 PASS | P1 |
+| TC-055 | 商城配色与应用蓝紫渐变白底风一致 | 商城 CSS/JS 已被改为橙紫游戏化配色 | `node tests/regression/verify_shop_theme.js` | ① 商城 CSS 不含 `#ff7a45/#ffb020/#ffd591/#d48806/#b57a08/#8b4fc9/#9b8cff` 等跳色；② 余额卡/选中 tab/主按钮/差额条/新角标/庆祝徽章用 `#4f9fff→#6c63ff`；③ 卡片 16px 圆角白底 + 统一阴影，装备态浅蓝底；④ 稀有度四档灰→蓝→紫→深靛紫且 CSS 与 JS 表同步；⑤ 差额引导/积分详情入口/首页商城卡用应用蓝紫；⑥ SW v352 + 内嵌 v352 + 双份一致纯 LF；40 断言全 PASS | P1 |
 
 ### 积分显示口径统一（v334）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-056 | 顶栏徽章与积分详情统一显示可用余额 | 总积分 1786、已兑换 960，可用余额 826；商城已就绪 | `node tests/regression/verify_points_display.js` | ① 顶栏徽章显示「🏆 826分」而非总积分 1786；② 余额变化后徽章实时刷新；③ 商城未就绪时回退显示总积分；④ 积分详情金色卡片主数字为可用积分 826，小字标注「总积分 1786 · 已兑换 960」；⑤ 余额行文案为「当前可用余额 826 分，可在商城兑换」且保留「总积分用于等级，不影响兑换」；⑥ 兑换成功后调用 `updatePointsDisplay` 同步刷新徽章，同时仍渲染商城并静默云同步；⑦ 双份一致、内嵌 v351、SW v351；19 断言全 PASS | P0 |
+| TC-056 | 顶栏徽章与积分详情统一显示可用余额 | 总积分 1786、已兑换 960，可用余额 826；商城已就绪 | `node tests/regression/verify_points_display.js` | ① 顶栏徽章显示「🏆 826分」而非总积分 1786；② 余额变化后徽章实时刷新；③ 商城未就绪时回退显示总积分；④ 积分详情金色卡片主数字为可用积分 826，小字标注「总积分 1786 · 已兑换 960」；⑤ 余额行文案为「当前可用余额 826 分，可在商城兑换」且保留「总积分用于等级，不影响兑换」；⑥ 兑换成功后调用 `updatePointsDisplay` 同步刷新徽章，同时仍渲染商城并静默云同步；⑦ 双份一致、内嵌 v352、SW v352；19 断言全 PASS | P0 |
 | TC-057 | 商城图标全部与金杯图示一致 | 积分详情按钮/商城页标题/首页商城卡使用 `🏬` 图标，手机渲染成彩色礼盒 | `node tests/regression/verify_points_display.js` + `node tests/regression/verify_shop_ui_p2.js` | ① 逛商城按钮文案为「🏆 逛商城 · 用积分兑换徽章」；② 商城余额卡标题/视图标题/首页商城卡共 3 处为「🏆 积分商城」，全页无残留 `🏬`；③ P2 测试桩图标断言同步为 `🏆`，43 断言全 PASS；④ 双份 index.html 逐字节一致、纯 LF；verify_points_display 21 断言全 PASS | P1 |
 
 ### 头像换装 P3（v334）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-058 | 兑换的头像装扮真实可见且刷新保持 | 已装备 avatar 类装扮（如 avatar_hero 史诗 / avatar_unicorn 传说） | `node tests/regression/verify_avatar_p3.js` | ① 未装备显示默认 👤 + 引导文案；② 装备后渲染 glyph + 稀有度渐变边框 + 装扮名 + 稀有度标签；③ 数据取自 `Inventory.equipped('avatar')`（inv_<UID>），模拟刷新后仍渲染已装备装扮；④ 非 avatar 类/无效 id 回退默认且不抛错；⑤ 商城余额卡与积分详情两处挂载 `renderAvatarHtml()`；⑥ 双份一致纯 LF、内嵌 v351、SW v351；21 断言全 PASS | P0 |
+| TC-058 | 兑换的头像装扮真实可见且刷新保持 | 已装备 avatar 类装扮（如 avatar_hero 史诗 / avatar_unicorn 传说） | `node tests/regression/verify_avatar_p3.js` | ① 未装备显示默认 👤 + 引导文案；② 装备后渲染 glyph + 稀有度渐变边框 + 装扮名 + 稀有度标签；③ 数据取自 `Inventory.equipped('avatar')`（inv_<UID>），模拟刷新后仍渲染已装备装扮；④ 非 avatar 类/无效 id 回退默认且不抛错；⑤ 商城余额卡与积分详情两处挂载 `renderAvatarHtml()`；⑥ 双份一致纯 LF、内嵌 v352、SW v352；21 断言全 PASS | P0 |
 
 ### 积分页备份/导入移除（v335）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-059 | 积分页无备份/导入入口，底层同步函数保留 | 积分详情页已移除备份区块 | `node tests/regression/verify_points_backup_removed.js` | ① `showPointsDetail()` 函数体内无 `exportPoints`/`importPoints`/`exportAllData`/`importAllData` 调用，无「导出积分/导入积分/数据云备份/备份全部数据/恢复数据/建议定期导出备份/导出备份」文案，无 `#fff7e6`/`#ffd591` 提示色；② 保留逛商城入口、可用余额说明、学习统计（头像预览已移到顶栏头像，积分页不再展示）；③ 无 `function exportPoints`/`function importPoints` 定义；④ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供同步回归抽取（设置页 UI 移除见 TC-062）；⑤ 首次提示改为「查看详情和兑换徽章」且无「导出备份」；⑥ 双份逐字节一致、纯 LF、内嵌 v351、SW v351；30 断言全 PASS | P2 |
+| TC-059 | 积分页无备份/导入入口，底层同步函数保留 | 积分详情页已移除备份区块 | `node tests/regression/verify_points_backup_removed.js` | ① `showPointsDetail()` 函数体内无 `exportPoints`/`importPoints`/`exportAllData`/`importAllData` 调用，无「导出积分/导入积分/数据云备份/备份全部数据/恢复数据/建议定期导出备份/导出备份」文案，无 `#fff7e6`/`#ffd591` 提示色；② 保留逛商城入口、可用余额说明、学习统计（头像预览已移到顶栏头像，积分页不再展示）；③ 无 `function exportPoints`/`function importPoints` 定义；④ 底层 `_syncKeys`/`exportAllData`/`importAllData` 函数保留供同步回归抽取（设置页 UI 移除见 TC-062）；⑤ 首次提示改为「查看详情和兑换徽章」且无「导出备份」；⑥ 双份逐字节一致、纯 LF、内嵌 v352、SW v352；30 断言全 PASS | P2 |
 
 ### 顶栏头像换装（v336）
 
 | 用例 | 场景 | 前置 | 操作 | 预期 | 优先级 |
 |---|---|---|---|---|---|
-| TC-060 | 顶栏个人头像显示装备形象，积分页不展示预览 | 已装备 avatar 类装扮（如 avatar_hero 史诗 🦸） | `node tests/regression/verify_top_avatar.js` | ① 未装备时顶栏 `#login-btn` 为 👤、title「账号与云同步」、默认背景；② 装备后顶栏头像变装扮 glyph，title 含装扮名+稀有度且保留登录入口提示，背景稀有度渐变+描边；③ 无效 id/非 avatar 类回退默认不抛错；④ `shopBuy`/`shopEquip`/切页/启动均调用 `updateTopAvatar` 即时刷新与刷新后保持，`#login-btn` 点击仍是 `openLogin()`；⑤ 积分详情页无 `renderAvatarHtml`/`avatar-preview`，商城余额卡保留 1 处；⑥ 双份一致、纯 LF、内嵌 v351、SW v351；24 断言全 PASS | P1 |
+| TC-060 | 顶栏个人头像显示装备形象，积分页不展示预览 | 已装备 avatar 类装扮（如 avatar_hero 史诗 🦸） | `node tests/regression/verify_top_avatar.js` | ① 未装备时顶栏 `#login-btn` 为 👤、title「账号与云同步」、默认背景；② 装备后顶栏头像变装扮 glyph，title 含装扮名+稀有度且保留登录入口提示，背景稀有度渐变+描边；③ 无效 id/非 avatar 类回退默认不抛错；④ `shopBuy`/`shopEquip`/切页/启动均调用 `updateTopAvatar` 即时刷新与刷新后保持，`#login-btn` 点击仍是 `openLogin()`；⑤ 积分详情页无 `renderAvatarHtml`/`avatar-preview`，商城余额卡保留 1 处；⑥ 双份一致、纯 LF、内嵌 v352、SW v352；24 断言全 PASS | P1 |
 
 ### 发布与目录绑定（v326）
 
@@ -300,17 +303,18 @@
 - `verify_points_display.js`：积分显示口径统一 Node 单测（TC-056~057），抽取真实 `getSpendablePoints`/`updatePointsDisplay`/`shopBuy` 片段 + 最小 DOM 桩，校验徽章与卡片显示可用余额、标注总积分/已兑换、兑换后刷新、逛商城按钮/商城页标题金杯图标且无残留 🏬，22 断言全绿（并补 updateTopAvatar 桩）。
 - `verify_avatar_p3.js`：头像换装 P3 Node 单测（TC-058），抽取真实 `getEquippedAvatar`/`renderAvatarHtml` 函数 + 最小 PointsShop 桩，校验默认态/装扮渲染/稀有度取色/刷新保持/异常回退/商城卡插画 img 且积分页移除，24 断言全绿。
 - `verify_points_backup_removed.js`：积分页备份/导入移除 Node 单测（TC-059），静态校验真实 `showPointsDetail` 函数体无备份入口与文案、`exportPoints`/`importPoints` 已删除、底层同步函数保留供抽取、首次提示文案更新、双份一致与版本，30 断言全绿。
-- `verify_settings_backup_removed.js`：设置页备份/恢复移除 Node 单测（TC-062），静态校验 `view-settings` 无备份/恢复入口与误导文案、关于分组完整、div 平衡、底层函数保留、双份一致与版本 v351，21 断言全绿。
-- `verify_avatar_stay_in_app.js`：头像点击留在当前 App Node 单测（TC-063），静态校验 `openLogin` 无外跳、保留 `switchView('login')`、历史入口兼容、双份一致与版本 v351，18 断言全绿。
-- `verify_single_entry.js`：单入口归一 Node 单测（TC-064），vm 桩真实执行顶部跳转逻辑，校验 github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v351，28 断言全绿。
-- `verify_cloud_avatar_sync.js`：云同步头像刷新 Node 单测（TC-065），vm 桩执行 `doApply` 验证落地后刷新顶栏头像、静态校验 `shopEquip` 立即上云、双份一致与版本 v351，12 断言全绿。
-- `verify_avatar_series.js`：四系16款头像体系 Node 单测（TC-066），vm 加载真实 `points-shop.js` 验证四系各4款/stage齐全、12旧id价格等级零变化、4传说id、稀有度派生；静态+vm 验证 Q版头像框与系列筛选；vm 验证 Q版头像框与系列筛选、插画 img 与 art 字段；双份一致与版本 v351，98 断言全绿。
+- `verify_settings_backup_removed.js`：设置页备份/恢复移除 Node 单测（TC-062），静态校验 `view-settings` 无备份/恢复入口与误导文案、关于分组完整、div 平衡、底层函数保留、双份一致与版本 v352，21 断言全绿。
+- `verify_avatar_stay_in_app.js`：头像点击留在当前 App Node 单测（TC-063），静态校验 `openLogin` 无外跳、保留 `switchView('login')`、历史入口兼容、双份一致与版本 v352，18 断言全绿。
+- `verify_single_entry.js`：单入口归一 Node 单测（TC-064），vm 桩真实执行顶部跳转逻辑，校验 github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v352，28 断言全绿。
+- `verify_cloud_avatar_sync.js`：云同步头像刷新 Node 单测（TC-065），vm 桩执行 `doApply` 验证落地后刷新顶栏头像、静态校验 `shopEquip` 立即上云、双份一致与版本 v352，12 断言全绿。
+- `verify_avatar_series.js`：四系16款头像体系 Node 单测（TC-066），vm 加载真实 `points-shop.js` 验证四系各4款/stage齐全、12旧id价格等级零变化、4传说id、稀有度派生；静态+vm 验证 Q版头像框与系列筛选；vm 验证 Q版头像框与系列筛选、插画 img 与 art 字段；双份一致与版本 v352，98 断言全绿。
 - `verify_top_avatar.js`：顶栏头像换装 Node 单测（TC-060），抽取真实 `getEquippedAvatar`/`renderAvatarHtml`/`updateTopAvatar` 函数 + 最小 DOM 桩，校验默认态/装备 glyph/插画背景图/稀有度描边/异常回退/换装兑换切页启动刷新/积分页无预览商城卡保留，26 断言全绿。
-- `verify_avatar_art_assets.js`：16 款插画头像资源 Node 单测（TC-067），vm 加载真实 `points-shop.js`/`avatarArtHtml`/`renderAvatarHtml`，校验 16 张 WebP 双份一致、art 字段、SW 预缓存、顶栏背景图、双份一致与版本 v351，97 断言全绿（BUG-AVATAR-003）。
-- `verify_avatar_series_palette.py`：四系色系统一 Python 单测（TC-068），PIL 采样 16 张 WebP 背景色并转 HSV，校验同系列色相区间与最大色相差、双份资源一致、SW 预缓存与版本 v351，76 断言全绿（BUG-AVATAR-004）。
-- `verify_avatar_series_character.py`：同系列同角色成长递进 Python 单测（TC-069），读取 16 张真实 WebP，脸部区 MAD<0.22 校验同一角色、全图两两 MAD>0.04 校验等级差异可见，并校验双份资源一致、SW 预缓存与版本 v351，100 断言全绿（BUG-AVATAR-005/006）。
-- `verify_avatar_preview.js`：兑换头像点击看大图 Node 单测（TC-070），静态校验灯箱挂载/绑定/关闭与双份一致版本 v351，vm 抽取 `shopCardHtml`/`openAvatarPreview`/`closeAvatarPreview` 真实执行，覆盖四种商品状态与关闭逻辑，39 断言全绿（BUG-AVATAR-009）。
-- `verify_avatar_girl_series.js`：第5系女孩系完整性 Node 单测（TC-071），vm 加载真实 points-shop.js 校验五系20款、女孩4 id 基线/受众/stage、静态校验页签/配色/SW 预缓存、双份一致与版本 v351，30 断言全绿（BUG-AVATAR-011）。
+- `verify_avatar_art_assets.js`：16 款插画头像资源 Node 单测（TC-067），vm 加载真实 `points-shop.js`/`avatarArtHtml`/`renderAvatarHtml`，校验 16 张 WebP 双份一致、art 字段、SW 预缓存、顶栏背景图、双份一致与版本 v352，97 断言全绿（BUG-AVATAR-003）。
+- `verify_avatar_series_palette.py`：四系色系统一 Python 单测（TC-068），PIL 采样 16 张 WebP 背景色并转 HSV，校验同系列色相区间与最大色相差、双份资源一致、SW 预缓存与版本 v352，76 断言全绿（BUG-AVATAR-004）。
+- `verify_avatar_series_character.py`：同系列同角色成长递进 Python 单测（TC-069），读取 16 张真实 WebP，脸部区 MAD<0.22 校验同一角色、全图两两 MAD>0.04 校验等级差异可见，并校验双份资源一致、SW 预缓存与版本 v352，100 断言全绿（BUG-AVATAR-005/006）。
+- `verify_avatar_preview.js`：兑换头像点击看大图 Node 单测（TC-070），静态校验灯箱挂载/绑定/关闭与双份一致版本 v352，vm 抽取 `shopCardHtml`/`openAvatarPreview`/`closeAvatarPreview` 真实执行，覆盖四种商品状态与关闭逻辑，39 断言全绿（BUG-AVATAR-009）。
+- `verify_avatar_girl_series.js`：第5系女孩系完整性 Node 单测（TC-071），vm 加载真实 points-shop.js 校验五系20款、女孩4 id 基线/受众/stage、静态校验页签/配色/SW 预缓存、双份一致与版本 v352，30 断言全绿（BUG-AVATAR-011）。
+- `verify_login_avatar_removed.js`：登录页装饰头像移除 Node 单测（TC-072），静态校验 `view-login` 无头像容器/云角标、其余内容完整、顶栏头像入口未受影响、双份一致与版本 v352，21 断言全绿（BUG-LOGIN-021）。
 - `verify_version_probe.js`：缓存死锁修复 Node 单测（TC-061），抽取真实自愈脚本/SW 注册/SW activate + 最小桩，校验 version.json 探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载，22 断言全绿。
 - `verify_publish_sync.py`：`publish/` 与 `docs/`（排除 audio）逐字节校验（TC-036）。
 - `sync_publish.py`：生成发布目录，排除 `docs/audio`（TC-013、TC-034）。
@@ -338,9 +342,10 @@
 - ❌ 不要在 `doApply()` 里只刷新积分而漏掉 `updateTopAvatar()`：云端装备随 `applyRemote` 落地后顶栏头像必须同步刷新，否则登录/换设备后头像停在默认 👤（BUG-AVATAR-001 / TC-065）；`shopEquip()` 装备成功后也必须 `syncNow(true)` 立即上云，防止刷新被云端旧数据覆盖。
 - ❌ 不要改动已存在的 12 个旧头像 id（avatar_pixel/space/dino/hero/ocean/racer/unicorn/ice/garden/bakery/star/forest）的价格与 needLevel：老用户 inv 里存的是这些 id，价格/等级一变就破坏无感迁移（BUG-AVATAR-002 / TC-066 逐项比对基线）；换形象只改 name/glyph/desc/series/stage/art。新增头像用独立新 id，勿复用旧 id。
 - ❌ 不要把头像退回纯 emoji/Q 版字形：v343 起已全量替换为豆包风格插画 WebP（BUG-AVATAR-003 / TC-067）；新增或替换插画必须同时更新 `frontend/avatars/`、`docs/avatars/`、SW 预缓存清单和 `points-shop.js` 的 `art` 字段，保持旧 id 不变。
-- ❌ 不要给同一系列的四款头像使用跨度过大的背景色：v351 已锁定萌物=蛋仔配浅天蓝背景（背景色相 190~210°、角色暖黄，二者必须冷暖对比）、校园=清新蓝、科技=蓝紫、竞技=红金（BUG-AVATAR-004 / TC-068）；换图必须保持同系列色相区间，稀有度只靠框细节和角标区分。
-- ❌ 不要让同一系列的四款头像变成不同角色，也不要让四个等级看起来一样：v351 起每系锁定同一个角色身份（萌物=蓝蛋仔学生：星星眼镜+铅笔+红书包+绿书+波浪肚皮，校园=红领巾小学生、科技=蓝白机器人、竞技=红披风小骑士），脸部/眼型/体型/主色保持一致（BUG-AVATAR-005 / TC-069 脸部 MAD<0.22），但装备必须随等级递增——普通基础装→稀有徽章披风→史诗发光护甲/学位→传说金皇冠+奖杯+满屏光效（BUG-AVATAR-006 / TC-069 全图两两 MAD>0.04）；换图两条都必须满足。
+- ❌ 不要给同一系列的四款头像使用跨度过大的背景色：v352 已锁定萌物=蛋仔配浅天蓝背景（背景色相 190~210°、角色暖黄，二者必须冷暖对比）、校园=清新蓝、科技=蓝紫、竞技=红金（BUG-AVATAR-004 / TC-068）；换图必须保持同系列色相区间，稀有度只靠框细节和角标区分。
+- ❌ 不要让同一系列的四款头像变成不同角色，也不要让四个等级看起来一样：v352 起每系锁定同一个角色身份（萌物=蓝蛋仔学生：星星眼镜+铅笔+红书包+绿书+波浪肚皮，校园=红领巾小学生、科技=蓝白机器人、竞技=红披风小骑士），脸部/眼型/体型/主色保持一致（BUG-AVATAR-005 / TC-069 脸部 MAD<0.22），但装备必须随等级递增——普通基础装→稀有徽章披风→史诗发光护甲/学位→传说金皇冠+奖杯+满屏光效（BUG-AVATAR-006 / TC-069 全图两两 MAD>0.04）；换图两条都必须满足。
 - ❌ 不要让商城兑换头像只能看到 48px 小图：兑换前必须能点击缩略图看大图（`.avatar-thumb-btn` → `openAvatarPreview` 灯箱，TC-070 / BUG-AVATAR-009）；灯箱内必须保留兑换/装备入口且兑换/装备后自动关闭，点遮罩/Esc/关闭按钮都要能关闭，双份 index.html 必须同步。
 - ❌ 不要让消费逻辑写 `points_<UID>.total`：等级与云端 XP 都读该字段，回退会造成不可逆回归；消费只写 `wallet_<UID>.spent`。
+- ❌ 不要在账号与云同步页重新加回装饰性登录头像（76px 紫圆 👤 + ☁️ 角标）：该页只保留同步说明文案与 `#cloud-sync-panel`，真实头像入口在顶栏 `#login-btn`（BUG-LOGIN-021 / TC-072）。
 - ❌ 不要用 `points_` 前缀存消费数据：离线导入对该前缀取大值合并，会把已扣积分回滚；必须用 `wallet_/inv_/ledger_/voucher_` 新前缀。
 - ❌ 不要把「无 `cloudsync_meta_<UID>` 指纹」判为「本机有变化」：新设备 `USER_ID` 与旧机不同、必然无指纹，直接 push 会覆盖云端进度（BUG-SYNC-001 / TC-045）；首次登录须先确认云端快照再决定方向。

@@ -5,7 +5,7 @@
  *  2) openLogin() 保留 switchView('login') 当前页切换与 CloudSync.render()
  *  3) 保留 autologin URL 参数自动开登录页（历史入口兼容）
  *  4) 登录页「前往云同步入口」仍为 user 主动链接（target=_blank），非自动
- *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v351
+ *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v352
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -47,11 +47,11 @@ check('保留 autologin URL 参数自动开登录页入口', HTML.indexOf('autoO
 check('登录页保留「前往云同步入口」用户主动链接', HTML.indexOf('前往云同步入口') >= 0);
 check('该链接 target=_blank 由用户主动点击', HTML.indexOf('target="_blank" rel="noopener"') >= 0);
 
-console.log('\n=== 场景 4：双份一致、纯 LF、版本 v351 ===');
+console.log('\n=== 场景 4：双份一致、纯 LF、版本 v352 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v351', /<meta name="app-version" content="v351">/.test(HTML));
-check('SW 缓存版本 v351', /english-app-v351/.test(SW));
-check('version.json 版本 v351', /"version"\s*:\s*"v351"/.test(VJ));
+check('内嵌版本 v352', /<meta name="app-version" content="v352">/.test(HTML));
+check('SW 缓存版本 v352', /english-app-v352/.test(SW));
+check('version.json 版本 v352', /"version"\s*:\s*"v352"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

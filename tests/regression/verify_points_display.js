@@ -103,13 +103,13 @@ console.log('\n=== 场景 3：兑换成功后同步刷新徽章 ===');
   check('兑换成功后仍触发云同步', synced === 1);
 }
 
-// ========== 场景 4：双份一致 + 版本 v351 ==========
+// ========== 场景 4：双份一致 + 版本 v352 ==========
 console.log('\n=== 场景 4：双份一致与版本号 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v351', /<meta name="app-version" content="v351">/.test(HTML));
-  check('SW 缓存版本 v351', /english-app-v351/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v352', /<meta name="app-version" content="v352">/.test(HTML));
+  check('SW 缓存版本 v352', /english-app-v352/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
