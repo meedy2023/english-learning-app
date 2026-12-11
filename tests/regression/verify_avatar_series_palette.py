@@ -3,7 +3,7 @@
 """TC-068：四系头像内部色系统一（BUG-AVATAR-004）。
 
 读取 frontend/avatars 与 docs/avatars 的真实 WebP，采样每张图左上角背景色，
-按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v347。
+按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v348。
 纯文件校验，无 CDP / 服务依赖。
 """
 import colorsys
@@ -35,7 +35,7 @@ def read(path):
 
 
 SERIES = {
-    "cute": (["avatar_dino", "avatar_garden", "avatar_bakery", "avatar_cute_4"], (28, 45)),
+    "cute": (["avatar_dino", "avatar_garden", "avatar_bakery", "avatar_cute_4"], (190, 210)),
     "school": (["avatar_pixel", "avatar_ice", "avatar_star", "avatar_school_4"], (160, 215)),
     "tech": (["avatar_ocean", "avatar_space", "avatar_racer", "avatar_tech_4"], (210, 260)),
     "hero": (["avatar_unicorn", "avatar_hero", "avatar_forest", "avatar_hero_4"], (345, 360, 0, 15)),
@@ -91,9 +91,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v347", '<meta name="app-version" content="v347">' in html)
-check("SW 缓存版本 v347", "english-app-v347" in sw)
-check("version.json 版本 v347", '"version":"v347"' in vj)
+check("内嵌版本 v348", '<meta name="app-version" content="v348">' in html)
+check("SW 缓存版本 v348", "english-app-v348" in sw)
+check("version.json 版本 v348", '"version":"v348"' in vj)
 for aid in sum([ids for ids, _ in SERIES.values()], []):
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

@@ -1,7 +1,7 @@
 /*
  * TC-061：缓存死锁——设备卡在旧 HTML，内嵌版本==本地标记导致自愈跳过（BUG-CACHE-003）
  * 抽取 frontend/index.html 真实自愈脚本 + SW 注册脚本 + sw.js activate，最小桩执行，验证：
- *   1. version.json 存在、双份一致、版本=v347
+ *   1. version.json 存在、双份一致、版本=v348
  *   2. 自愈快路径：标记 != 内嵌 → 清理重载
  *   3. 死锁兜底：标记 == 内嵌旧版但线上 version.json 更高 → 探针触发清理重载（核心）
  *   4. 桌面 PWA：location 无 sharecode 时，自愈重载与 SW 注册都补默认 sharecode
@@ -32,7 +32,7 @@ console.log('=== 场景 1：version.json 探针文件 ===');
 {
   const vj = fs.readFileSync('frontend/version.json', 'utf8');
   check('version.json 存在且为 JSON', /^\s*\{.*"version".*\}\s*$/.test(vj));
-  check('version.json 版本=v347', /"version"\s*:\s*"v347"/.test(vj));
+  check('version.json 版本=v348', /"version"\s*:\s*"v348"/.test(vj));
   check('version.json 双份一致', fs.readFileSync('frontend/version.json','utf8') === fs.readFileSync('docs/version.json','utf8'));
   check('sw.js 不预缓存 version.json（探针须走网络 no-store）', !/['"]\.\/version\.json['"]/.test(SWJS));
 }
@@ -43,7 +43,7 @@ const busterCode = busterSrc.slice(busterSrc.indexOf('<script>') + 8, busterSrc.
 function runSelfHeal(opt) {
   const state = { unregister: 0, deleted: [], replaced: [], fetched: null, mark: opt.mark, session: {} };
   const sb = {
-    document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return opt.meta || 'v347'; } } : null; } },
+    document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return opt.meta || 'v348'; } } : null; } },
     localStorage: {
       getItem(k) { return k === '__app_ver' ? state.mark : null; },
       setItem(k, v) { if (k === '__app_ver') state.mark = v; }
@@ -55,7 +55,7 @@ function runSelfHeal(opt) {
     caches: { keys() { return Promise.resolve(['english-app-v330']); },
       open(k) { return Promise.resolve({ keys() { return Promise.resolve([{ url: 'https://x/index.html' }, { url: 'https://x/a.mp3' }]); },
         delete(req) { state.deleted.push(req.url); return Promise.resolve(true); } }); } },
-    fetch(u, o) { state.fetched = { u, o }; return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: opt.online || 'v347' }); } }); },
+    fetch(u, o) { state.fetched = { u, o }; return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: opt.online || 'v348' }); } }); },
     URL: URL, URLSearchParams: URLSearchParams, Promise: Promise, console: console,
     setTimeout(fn, ms) { state.timer = { fn, ms }; }
   };
@@ -68,33 +68,33 @@ function runSelfHeal(opt) {
 
 console.log('\n=== 场景 2：快路径（标记 != 内嵌版本）===');
 (function () {
-  const st = runSelfHeal({ mark: 'v330', online: 'v347' });
+  const st = runSelfHeal({ mark: 'v330', online: 'v348' });
   setTimeout(function () {
     check('注销旧 SW', st.unregister === 1);
-    check('重载到 v347', st.replaced.some(r => /_v=v347/.test(r)));
+    check('重载到 v348', st.replaced.some(r => /_v=v348/.test(r)));
   }, 30);
 })();
 
 console.log('\n=== 场景 3：死锁兜底（标记==内嵌旧版，线上更高）===');
 (function () {
-  const st = runSelfHeal({ mark: 'v336', meta: 'v336', online: 'v347' });
+  const st = runSelfHeal({ mark: 'v336', meta: 'v336', online: 'v348' });
   setTimeout(function () {
     check('发起 version.json 探针', st.fetched && st.fetched.u.indexOf('version.json') >= 0);
     check('探针透传 sharecode', st.fetched && st.fetched.u.indexOf('sharecode=ECJMTYB3H4') >= 0);
     check('探针用 no-store', st.fetched && st.fetched.o && st.fetched.o.cache === 'no-store');
     check('死锁被破解：注销旧 SW', st.unregister === 1);
-    check('死锁被破解：重载到线上 v347', st.replaced.some(r => /_v=v347/.test(r)));
+    check('死锁被破解：重载到线上 v348', st.replaced.some(r => /_v=v348/.test(r)));
   }, 30);
 })();
 
 console.log('\n=== 场景 4：桌面 PWA 无 sharecode 补默认值 ===');
 (function () {
-  const st = runSelfHeal({ mark: null, meta: 'v347', online: 'v347',
+  const st = runSelfHeal({ mark: null, meta: 'v348', online: 'v348',
     href: 'https://x.app.workbuddy.host/', search: '' });
   setTimeout(function () {
     check('重载 URL 补默认 sharecode=ECJMTYB3H4', st.replaced.some(r => /sharecode=ECJMTYB3H4/.test(r)));
     // 快路径直接重载，探针在重载后的页面才执行；这里另造一个「标记==内嵌+无sharecode」场景验证探针补码
-    const st2 = runSelfHeal({ mark: 'v336', meta: 'v336', online: 'v347',
+    const st2 = runSelfHeal({ mark: 'v336', meta: 'v336', online: 'v348',
       href: 'https://x.app.workbuddy.host/', search: '' });
     setTimeout(function () {
       check('探针 URL 在无 sharecode 时补默认值', st2.fetched && st2.fetched.u.indexOf('sharecode=ECJMTYB3H4') >= 0);
@@ -129,8 +129,8 @@ setTimeout(function () {
   console.log('\n=== 场景 6：静态一致性 ===');
   check('index 双份一致', fs.readFileSync('frontend/index.html','utf8') === fs.readFileSync('docs/index.html','utf8'));
   check('sw 双份一致', fs.readFileSync('frontend/sw.js','utf8') === fs.readFileSync('docs/sw.js','utf8'));
-  check('内嵌版本 v347', /app-version" content="v347"/.test(HTML));
-  check('SW 缓存版本 v347', /english-app-v347/.test(SWJS));
+  check('内嵌版本 v348', /app-version" content="v348"/.test(HTML));
+  check('SW 缓存版本 v348', /english-app-v348/.test(SWJS));
   check('全部文件纯 LF', ['frontend/index.html','docs/index.html','frontend/sw.js','docs/sw.js','frontend/version.json','docs/version.json']
     .every(f => !fs.readFileSync(f).includes(Buffer.from('\r\n'))));
 
