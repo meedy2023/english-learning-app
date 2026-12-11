@@ -4,7 +4,7 @@
  *  1) doApply 调 applyRemote 后调用 updateTopAvatar（云端装备落地即刷新顶栏头像）
  *  2) doApply 仍调用 updatePointsDisplay / writeMeta / updateSyncStatus（不破坏原行为）
  *  3) shopEquip 装备成功后立即 CloudSync.syncNow(true)（换设备/刷新不被云端旧数据覆盖）
- *  4) 静态一致性：双份一致、纯 LF、版本 v349
+ *  4) 静态一致性：双份一致、纯 LF、版本 v350
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -63,8 +63,8 @@ check('syncNow 用 try/catch 包裹避免云组件异常影响装备', /try\s*\{
 
 console.log('\n=== 场景 3：静态一致性 ===');
 check('index 双份一致', fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8') === fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8'));
-check('内嵌版本 v349', /app-version" content="v349"/.test(HTML));
-check('SW 缓存版本 v349', /english-app-v349/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v350', /app-version" content="v350"/.test(HTML));
+check('SW 缓存版本 v350', /english-app-v350/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('全部文件纯 LF', ['frontend/index.html', 'docs/index.html', 'frontend/sw.js', 'docs/sw.js', 'frontend/version.json', 'docs/version.json']
   .every(function (f) { return !fs.readFileSync(path.join(ROOT, f)).includes(Buffer.from('\r\n')); }));
 

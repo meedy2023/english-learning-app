@@ -23,7 +23,7 @@ def ev(expr):
 
 cmd('Page.enable'); cmd('Runtime.enable'); cmd('Network.enable')
 
-print('========== 场景2（v349）：非云域名 openLogin 不再外跳，当前页打开登录页 ==========')
+print('========== 场景2（v350）：非云域名 openLogin 不再外跳，当前页打开登录页 ==========')
 cmd('Page.navigate', {'url': 'http://127.0.0.1:8765/index.html'})
 time.sleep(4)
 # stub canLogin=false，并给 home 一个本地可观测的探针 URL

@@ -7,7 +7,7 @@
  *   4. index.html 含 SHOP_SERIES/SHOP_STAGE_BADGE/avatarArtHtml、Q版框 CSS、系列筛选页签
  *   5. avatarArtHtml 真实执行：插画 img + 稀有度描边 + 阶段角标 + 系列标签
  *   6. 顶栏 updateTopAvatar 未被破坏（仍在 getEquippedAvatar 后）
- *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v349
+ *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v350
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -155,9 +155,9 @@ check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v349', /<meta name="app-version" content="v349">/.test(HTML));
-check('SW 缓存版本 v349', /english-app-v349/.test(SW));
-check('version.json 版本 v349', /"version"\s*:\s*"v349"/.test(VJ));
+check('内嵌 app-version v350', /<meta name="app-version" content="v350">/.test(HTML));
+check('SW 缓存版本 v350', /english-app-v350/.test(SW));
+check('version.json 版本 v350', /"version"\s*:\s*"v350"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);
