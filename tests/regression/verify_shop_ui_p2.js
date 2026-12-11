@@ -127,6 +127,7 @@ function runP2(opt) {
     toast: function (m) { toastLog.push(String(m)); },
     switchView: function (n) { viewLog.push(n); sandbox.currentView = n; },
     document: {
+      addEventListener: function () {},
       getElementById: function (id) { return elements[id] || null; },
       querySelectorAll: function (sel) {
         var list = [];

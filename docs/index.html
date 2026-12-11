@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261210-v348 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261210-v349 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v348">
+  <meta name="app-version" content="v349">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +54,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v348';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v349';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -258,6 +258,40 @@
       flex:0 0 40px; width:40px; height:40px; border-radius:10px; background:#f5f7ff;
       display:flex; align-items:center; justify-content:center; font-size:22px;
     }
+
+    /* 兑换头像：点击缩略图查看大图（灯箱预览） */
+    .avatar-thumb-btn {
+      flex:0 0 54px; width:54px; height:54px; padding:0; border:none; background:none;
+      display:flex; align-items:center; justify-content:center; cursor:zoom-in; border-radius:50%;
+    }
+    .avatar-thumb-btn:active { transform:scale(0.94); }
+    .avatar-thumb-btn .avatar-art { pointer-events:none; }
+    .avatar-preview-overlay {
+      position:fixed; inset:0; z-index:10000; background:rgba(20,24,48,0.72);
+      display:flex; align-items:center; justify-content:center; padding:20px;
+    }
+    .avatar-preview-card {
+      background:#fff; border-radius:24px; padding:22px 20px 20px; width:min(340px,92vw);
+      text-align:center; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.35);
+    }
+    .avatar-preview-close {
+      position:absolute; top:8px; right:12px; border:none; background:none;
+      font-size:26px; color:#999; cursor:pointer; line-height:1; padding:4px 8px;
+    }
+    .avatar-preview-big {
+      width:210px; height:210px; object-fit:contain; display:block; margin:0 auto 12px;
+      border-radius:18px;
+    }
+    .avatar-preview-name { font-size:18px; font-weight:800; color:#333; margin-bottom:8px; }
+    .avatar-preview-tags { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+    .avatar-preview-price { font-size:14px; color:#6c63ff; font-weight:700; margin-bottom:16px; }
+    .avatar-preview-action button {
+      border:none; border-radius:12px; padding:11px 26px; font-size:14px; font-weight:700;
+      color:#fff; background:linear-gradient(135deg,#4f9fff,#6c63ff); cursor:pointer;
+    }
+    .avatar-preview-action button.ghost { background:#eef1ff; color:#6c63ff; }
+    .avatar-preview-action button:disabled { background:#e6e8f0; color:#aaa; cursor:default; }
+    .avatar-preview-hint { font-size:11px; color:#aaa; margin-top:12px; }
     /* 四系16款 Q 版头像框：圆形底 + 放大主形象 + 稀有度描边 + 阶段配件角标 */
     .avatar-art { position:relative; display:inline-flex; align-items:center; justify-content:center; border-radius:50%; }
     .avatar-art .art-face, .avatar-frame .art-face { width:100%; height:100%; line-height:1; }
@@ -2064,6 +2098,55 @@ const API = ".";
     </div>`;
   }
 
+  // 兑换头像缩略图点击查看大图：灯箱预览，保留兑换/装备入口，点遮罩或 Esc 关闭
+  function openAvatarPreview(id) {
+    if (!window.PointsShop || !PointsShop.isReady()) { toast('商城尚未就绪，请稍后重试'); return; }
+    const item = PointsShop.Catalog.get(id);
+    if (!item || item.category !== 'avatar') return;
+    const state = PointsShop.getState();
+    state.level = shopLevel(state.total);
+    const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
+    const series = (SHOP_SERIES && SHOP_SERIES[item.series]) || { label: '', color: '#6c63ff' };
+    const badge = (SHOP_STAGE_BADGE && SHOP_STAGE_BADGE[item.stage]) || '';
+    const owned = state.owned.indexOf(item.id) >= 0;
+    const equipped = state.equipped && state.equipped.avatar === item.id;
+    const levelOk = state.level >= (item.needLevel || 1);
+    let actionHtml;
+    if (equipped) {
+      actionHtml = '<button disabled>装备中</button>';
+    } else if (owned) {
+      actionHtml = `<button class="ghost" onclick="shopEquip('${item.id}');closeAvatarPreview()">装备</button>`;
+    } else if (!levelOk) {
+      actionHtml = `<button disabled>需要 Lv.${item.needLevel}</button>`;
+    } else {
+      actionHtml = `<button onclick="shopBuy('${item.id}');closeAvatarPreview()">兑换 · ${item.price} 分</button>`;
+    }
+    const seriesTag = series.label
+      ? `<span class="shop-series-tag" style="background:${series.color}">${series.label}系 ${badge}</span>`
+      : '';
+    const overlay = document.createElement('div');
+    overlay.className = 'avatar-preview-overlay';
+    overlay.id = 'avatar-preview-overlay';
+    overlay.innerHTML = `<div class="avatar-preview-card" onclick="event.stopPropagation()">
+      <button type="button" class="avatar-preview-close" onclick="closeAvatarPreview()" title="关闭">×</button>
+      <img class="avatar-preview-big" src="${avatarArtSrc(item)}" alt="${item.name}" onerror="this.style.display='none'">
+      <div class="avatar-preview-name">${item.name}</div>
+      <div class="avatar-preview-tags">${seriesTag}<span class="shop-rarity shop-rarity-${item.rarity}">${rarity.label}</span></div>
+      <div class="avatar-preview-price">${owned ? (equipped ? '已装备' : '已拥有') : item.price + ' 分'}${!levelOk ? ' · 需要 Lv.' + item.needLevel : ''}</div>
+      <div class="avatar-preview-action">${actionHtml}</div>
+      <div class="avatar-preview-hint">点击空白处或按 Esc 关闭</div>
+    </div>`;
+    overlay.addEventListener('click', function (e) { if (e.target === overlay) closeAvatarPreview(); });
+    document.body.appendChild(overlay);
+  }
+  function closeAvatarPreview() {
+    var el = document.getElementById('avatar-preview-overlay');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e && e.key === 'Escape') closeAvatarPreview();
+  });
+
   // 商品行卡：余额不足整卡半透明，展示差额进度和去赚取入口（禁用负面余额文案）
   function shopCardHtml(item, state) {
     const rarity = SHOP_RARITY[item.rarity] || SHOP_RARITY.common;
@@ -2085,7 +2168,7 @@ const API = ".";
     }
     const isAvatar = item.category === 'avatar' && item.series && SHOP_SERIES[item.series];
     const iconHtml = isAvatar
-      ? avatarArtHtml(item, 48)
+      ? `<button type="button" class="avatar-thumb-btn" onclick="openAvatarPreview('${item.id}')" title="点击查看大图">${avatarArtHtml(item, 48)}</button>`
       : `<div class="shop-icon">${item.glyph || '🏅'}</div>`;
     const seriesTag = isAvatar
       ? `<span class="shop-series-tag" style="background:${SHOP_SERIES[item.series].color}">${SHOP_SERIES[item.series].label}系</span>`
@@ -6659,7 +6742,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v348');
+    u.searchParams.set('_v', 'v349');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

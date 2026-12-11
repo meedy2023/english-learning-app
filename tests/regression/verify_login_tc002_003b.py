@@ -28,7 +28,7 @@ cmd('Page.navigate', {'url': GH}); time.sleep(5)
 print('初始 URL:', ev('location.href'))
 print('canLogin:', ev('CloudSync.canLogin()'))
 
-# TC-002（v348）: 点头像 -> openLogin() 在当前页打开登录页，不外跳浏览器
+# TC-002（v349）: 点头像 -> openLogin() 在当前页打开登录页，不外跳浏览器
 before = ev('location.href')
 ev('openLogin()'); time.sleep(2)
 url_after = ev('location.href')
