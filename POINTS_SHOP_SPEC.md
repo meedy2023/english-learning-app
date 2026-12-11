@@ -1,6 +1,6 @@
 # 积分消费系统 · 实施规格 v1.0
 
-> 状态：**规格已确认**（UI 风格 B · 游戏化徽章，配色已于 v332 改为与应用一致的蓝紫渐变白底风）；**P0 已实现**（43 断言）；**P1 已实现**（白名单 + 导入合并，16 断言）；**P2 已实现**（商城 UI，44 断言）；**视觉风格对齐已实现**（v332，40 断言）；**P3 头像换装已实现**（v336，顶栏头像换装 + 商城卡预览，24+26 断言）；**头像插画化已实现**（v343，四系16款豆包风 WebP 插画 + SW 预缓存，97 断言）；P4 待实施。主题清单、定价、UI 风格均已锁定。
+> 状态：**规格已确认**（UI 风格 B · 游戏化徽章，配色已于 v332 改为与应用一致的蓝紫渐变白底风）；**P0 已实现**（43 断言）；**P1 已实现**（白名单 + 导入合并，16 断言）；**P2 已实现**（商城 UI，44 断言）；**视觉风格对齐已实现**（v332，40 断言）；**P3 头像换装已实现**（v336，顶栏头像换装 + 商城卡预览，24+26 断言）；**头像插画化已实现**（v344，四系16款豆包风 WebP 插画 + 系列色系统一 + SW 预缓存，97+76 断言）；P4 待实施。主题清单、定价、UI 风格均已锁定。
 > 目标：在不影响任何现有功能的前提下，新增「一次性解锁商城 + 余额不足学习引导」。
 > 关联：回归入口 `LOGIN_CLOUDSYNC_TEST_CASES.md`、回归脚本 `tests/regression/`。
 
@@ -197,7 +197,7 @@
 | ✅ 桌面 PWA 版本修复（v331，已实现） | 版本号内嵌 meta + 自愈消除死锁 + 清除缓存真注销 SW → `index.html` 双份 | `tests/regression/verify_pwa_version_fix.js` 19 断言全 PASS：BUG-CACHE-002（桌面图标版本号卡 v328），版本号不依赖 sw.js fetch、内嵌版本!=标记即清理、clearAppCache 强制更新、保留音频（TC-054） |
 | ✅ 商城视觉风格对齐（v332，已实现） | 商城配色统一到应用蓝紫渐变白底 → `index.html` 双份 | `tests/regression/verify_shop_theme.js` 40 断言全 PASS：BUG-UI-001（紫橙游戏化配色突兀），无橙金跳色、余额卡/tab/按钮/差额条/角标/庆祝统一 `#4f9fff→#6c63ff`、16px 白底卡、稀有度蓝紫递进且 CSS/JS 同步、入口卡应用蓝紫（TC-055） |
 | P2 | 商城 UI + 商品卡 + 余额引导 | CDP：购买流程、装备切换、引导跳转、无 JS 报错 |
-| ✅ P3（已实现，v336；插画化 v343） | 头像换装：`getEquippedAvatar()`/`renderAvatarHtml()`/`updateTopAvatar()` 抽象 → `index.html` 双份；顶栏头像显示装备形象，商城余额卡保留预览、积分页移除预览；v343 全量替换为豆包风插画 WebP | `tests/regression/verify_avatar_p3.js` 24 + `verify_top_avatar.js` 26 + `verify_avatar_art_assets.js` 97 断言全 PASS：BUG-SHOP-006/008、BUG-AVATAR-003，默认态/装扮渲染/插画 img/稀有度渐变边框/glyph 兜底/刷新保持/异常回退/顶栏换装即时刷新（TC-058、TC-060、TC-067） |
+| ✅ P3（已实现，v336；插画化 v344；色系统一 v344） | 头像换装：`getEquippedAvatar()`/`renderAvatarHtml()`/`updateTopAvatar()` 抽象 → `index.html` 双份；顶栏头像显示装备形象，商城余额卡保留预览、积分页移除预览；v343 全量替换为豆包风插画 WebP | `tests/regression/verify_avatar_p3.js` 24 + `verify_top_avatar.js` 26 + `verify_avatar_art_assets.js` 97 断言全 PASS：BUG-SHOP-006/008、BUG-AVATAR-003，默认态/装扮渲染/插画 img/稀有度渐变边框/glyph 兜底/刷新保持/异常回退/顶栏换装即时刷新（TC-058、TC-060、TC-067） |
 | P4 | 现实券 + 家长 PIN 核销 | CDP：券状态流转、PIN 校验 |
 
 ---
