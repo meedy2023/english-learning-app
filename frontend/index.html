@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261211-v354 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261211-v355 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v354">
+  <meta name="app-version" content="v355">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +54,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v354';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v355';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -247,6 +247,7 @@
     .avatar-info { min-width:0; }
     .avatar-name { font-size:14px; font-weight:700; }
     .avatar-hint { font-size:11px; opacity:0.85; margin-top:3px; }
+    .avatar-motto { font-size:11px; opacity:0.95; margin-top:4px; font-style:italic; color:#fff; }
     .shop-item {
       background:#fff; border:0.5px solid #e6ecff; border-left-width:4px; border-radius:16px;
       padding:12px; margin-bottom:10px; display:flex; align-items:center; gap:10px;
@@ -2013,7 +2014,17 @@ const API = ".";
 
   // ========== 积分商城 P2：独立视图 + 风格 B 游戏化徽章 ==========
   const SHOP_LEVEL_THRESHOLDS = [0, 100, 300, 700, 1500, 3000, 6000];
-  const SHOP_LEVEL_TITLES = ['初心学徒', '勤学新星', '单词达人', '记忆猎手', '学习先锋', '英语勇士', '传奇学霸'];
+  // BUG-SHOP-011 / TC-075：幽默等级名 + 座右铭（顺序与阈值一一对应，仅显示不影响等级算法）
+  const SHOP_LEVEL_TITLES = ['菜鸟', '有点东西', '小菜一碟', '显眼包', '泰裤辣', '深藏不露', '学神降临'];
+  const SHOP_LEVEL_MOTTOS = [
+    '菜就多练，练练就会',
+    '低调，我有点东西',
+    '洒洒水啦，小意思',
+    '不是我想显眼，是实力不允许',
+    '不是我吹，是真的泰裤辣',
+    '高手在民间，说的就是我',
+    '让一让，学神来了'
+  ];
   const SHOP_RARITY = {
     common: { label: '普通', color: '#8c8c8c' },
     rare: { label: '稀有', color: '#4f9fff' },
@@ -2336,14 +2347,33 @@ const API = ".";
     } catch (e) { return null; }
   }
 
+  // BUG-SHOP-011 / TC-075：按累计积分算等级，返回当前等级名与幽默座右铭（只读显示，不影响等级算法）
+  function shopLevelInfo() {
+    let total = 0;
+    try {
+      if (window.PointsShop && typeof PointsShop.getState === 'function') total = (PointsShop.getState().total || 0);
+      else if (window.Points && typeof Points.getData === 'function') total = (Points.getData().total || 0);
+    } catch (e) { total = 0; }
+    const lv = typeof shopLevel === 'function' ? shopLevel(total) : 1;
+    return {
+      lv: lv,
+      title: (typeof SHOP_LEVEL_TITLES !== 'undefined' && SHOP_LEVEL_TITLES[lv - 1]) || '',
+      motto: (typeof SHOP_LEVEL_MOTTOS !== 'undefined' && SHOP_LEVEL_MOTTOS[lv - 1]) || ''
+    };
+  }
+
   // P3 换装：生成头像预览 HTML。稀有度取色，glyph 作头像；未装备显示默认 👤
+  // BUG-SHOP-011：头像卡内展示当前等级名 + 座右铭（如「菜鸟」/“菜就多练，练练就会”）
   function renderAvatarHtml() {
+    const info = shopLevelInfo();
+    const mottoLine = info.motto ? `<div class="avatar-motto">“${info.motto}”</div>` : '';
     const item = getEquippedAvatar();
     if (!item) {
       return `<div class="avatar-preview">
         <div class="avatar-frame is-default">👤</div>
         <div class="avatar-info">
           <div class="avatar-name">我的形象 · 默认</div>
+          ${mottoLine}
           <div class="avatar-hint">去商城兑换头像装扮，随时切换</div>
         </div>
       </div>`;
@@ -2358,6 +2388,7 @@ const API = ".";
       </div>
       <div class="avatar-info">
         <div class="avatar-name">我的形象 · ${item.name}</div>
+        ${mottoLine}
         <div class="avatar-hint">${rarity.label} · 已装备，可在商城切换</div>
       </div>
     </div>`;
@@ -6740,7 +6771,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v354');
+    u.searchParams.set('_v', 'v355');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

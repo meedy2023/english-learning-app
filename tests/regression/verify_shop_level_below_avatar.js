@@ -2,9 +2,9 @@
  * TC-074：商城余额卡「等级说明」移到「我的形象」头像下方（BUG-SHOP-010）
  * 依据真实 frontend/index.html：
  *  1) renderShop() 模板内 avatar-preview 在前、shop-level-line 在中、shop-level-bar 在后
- *  2) vm 真实执行 renderShop()，落地 innerHTML 顺序与截图一致（默认 0 分：Lv.1 初心学徒 · 距下一级还差 100 分 · 累计 0 分）
+ *  2) vm 真实执行 renderShop()，落地 innerHTML 顺序与截图一致（默认 0 分：Lv.1 菜鸟 · 距下一级还差 100 分 · 累计 0 分）
  *  3) 头像卡 CSS 改为首元素布局（margin-top:0），等级文案/进度条/累计分均保留
- *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v354
+ *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v355
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -78,15 +78,15 @@ const outL = out.indexOf('shop-level-line');
 const outB = out.indexOf('shop-level-bar');
 check('落地 innerHTML 含头像卡', outA >= 0, out);
 check('落地顺序：头像卡 → 等级说明 → 进度条', outA >= 0 && outL > outA && outB > outL, out);
-check('默认 0 分文案与截图一致', out.indexOf('Lv.1 初心学徒 · 距下一级还差 100 分 · 累计 0 分') >= 0, out);
+check('默认 0 分文案与截图一致', out.indexOf('Lv.1 菜鸟 · 距下一级还差 100 分 · 累计 0 分') >= 0, out);
 check('进度条 fill 存在', out.indexOf('shop-level-fill') >= 0);
 check('无标题/积分大字残留', out.indexOf('shop-balance-top') < 0 && out.indexOf('积分商城') < 0);
 
-console.log('\n=== 场景 3：双份一致、纯 LF、版本 v354 ===');
+console.log('\n=== 场景 3：双份一致、纯 LF、版本 v355 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v354', /<meta name="app-version" content="v354">/.test(HTML));
-check('SW 缓存版本 v354', /english-app-v354/.test(SW));
-check('version.json 版本 v354', /"version"\s*:\s*"v354"/.test(VJ));
+check('内嵌版本 v355', /<meta name="app-version" content="v355">/.test(HTML));
+check('SW 缓存版本 v355', /english-app-v355/.test(SW));
+check('version.json 版本 v355', /"version"\s*:\s*"v355"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
