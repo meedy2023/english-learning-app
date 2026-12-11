@@ -50,12 +50,12 @@
 | `verify_version_probe.js` | TC-061 | 无（Node 纯逻辑） | version.json 线上探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载；22 断言全绿（BUG-CACHE-003） |
 | `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v339；21 断言全绿（BUG-SETTINGS-001） |
 | `verify_avatar_stay_in_app.js` | TC-063 | 无（Node 纯逻辑） | `openLogin` 无外跳（location.href/autologin/home）、保留当前页 switchView('login')、历史 autologin 入口兼容、双份一致与版本 v339；18 断言全绿（BUG-PWA-002） |
-| `verify_single_entry.js` | TC-064 | 无（Node 纯逻辑） | vm 桩执行顶部跳转：github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v353；28 断言全绿（BUG-ENTRY-001） |
-| `verify_cloud_avatar_sync.js` | TC-065 | 无（Node 纯逻辑） | vm 桩执行 `doApply` 验证落地后刷新顶栏头像、保留积分/指纹刷新，静态校验 `shopEquip` 立即上云、双份一致与版本 v353；12 断言全绿（BUG-AVATAR-001） |
-| `verify_avatar_series.js` | TC-066 | 无（Node 纯逻辑） | vm 加载真实 points-shop.js 验证五系20款/旧id价格等级零变化/4传说id/插画 art 字段，静态+vm 验证插画头像框与系列筛选、双份一致与版本 v353；104 断言全绿（BUG-AVATAR-002） |
-| `verify_avatar_art_assets.js` | TC-067 | 无（Node 纯逻辑） | 校验 20 张 WebP 资源双份一致、商品 art 字段、商城/顶栏插画渲染、SW 预缓存、双份纯 LF 与版本 v353；117 断言全绿（BUG-AVATAR-003） |
-| `verify_avatar_series_palette.py` | TC-068 | 无（Python + PIL） | PIL 采样 20 张 WebP 背景色转 HSV，校验五系色系区间（含女孩粉 330~355°）（萌物浅天蓝 190~210°、暖黄角色配冷蓝背景）、同系列最大色相差<45°、双份资源一致、SW 预缓存与版本 v353；93 断言全绿（BUG-AVATAR-004） |
-| `verify_avatar_series_character.py` | TC-069 | 无（Python + PIL + numpy） | 读取 20 张 WebP，脸部区 MAD<0.22 校验同系列同一角色、全图两两 MAD>0.04 校验等级差异可见，双份资源一致、SW 预缓存与版本 v353；123 断言全绿（BUG-AVATAR-005/006） |
+| `verify_single_entry.js` | TC-064 | 无（Node 纯逻辑） | vm 桩执行顶部跳转：github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v354；28 断言全绿（BUG-ENTRY-001） |
+| `verify_cloud_avatar_sync.js` | TC-065 | 无（Node 纯逻辑） | vm 桩执行 `doApply` 验证落地后刷新顶栏头像、保留积分/指纹刷新，静态校验 `shopEquip` 立即上云、双份一致与版本 v354；12 断言全绿（BUG-AVATAR-001） |
+| `verify_avatar_series.js` | TC-066 | 无（Node 纯逻辑） | vm 加载真实 points-shop.js 验证五系20款/旧id价格等级零变化/4传说id/插画 art 字段，静态+vm 验证插画头像框与系列筛选、双份一致与版本 v354；104 断言全绿（BUG-AVATAR-002） |
+| `verify_avatar_art_assets.js` | TC-067 | 无（Node 纯逻辑） | 校验 20 张 WebP 资源双份一致、商品 art 字段、商城/顶栏插画渲染、SW 预缓存、双份纯 LF 与版本 v354；117 断言全绿（BUG-AVATAR-003） |
+| `verify_avatar_series_palette.py` | TC-068 | 无（Python + PIL） | PIL 采样 20 张 WebP 背景色转 HSV，校验五系色系区间（含女孩粉 330~355°）（萌物浅天蓝 190~210°、暖黄角色配冷蓝背景）、同系列最大色相差<45°、双份资源一致、SW 预缓存与版本 v354；93 断言全绿（BUG-AVATAR-004） |
+| `verify_avatar_series_character.py` | TC-069 | 无（Python + PIL + numpy） | 读取 20 张 WebP，脸部区 MAD<0.22 校验同系列同一角色、全图两两 MAD>0.04 校验等级差异可见，双份资源一致、SW 预缓存与版本 v354；123 断言全绿（BUG-AVATAR-005/006） |
 | `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | TC-016/063 | CDP + 8765 | 非云域名点击头像不外跳、当前页打开登录页（v339 起） |
 | `verify_login_tc002_003b.py` / `verify_login_regression.py` | TC-002/003 | CDP + 9222 | GH 域名点头像 URL 不变、登录页 active、无云端请求 |
 
@@ -86,6 +86,7 @@ node verify_shop_theme.js              # 商城配色一致性：Node 纯逻辑�
 - mock 类脚本通过 `Page.addScriptToEvaluateOnNewDocument` 注入假的 `WorkBuddyCloud`，不产生真实短信或云写入。
 - 修改 `index.html` / `sw.js` 后，须按 `LOGIN_CLOUDSYNC_TEST_CASES.md` 第四节发布清单逐项回归。
 
-| `verify_shop_balance_noheader.js` | TC-073 | 无（Node 纯逻辑） | 静态校验商城余额卡无标题/积分行、等级进度与形象预览保留、顶栏标题徽章保留、双份一致与版本 v353；19 断言全绿（BUG-SHOP-009） |
-| `verify_login_avatar_removed.js` | TC-072 | 无（Node 纯逻辑） | 静态校验登录页无装饰头像、说明/面板完整、顶栏头像入口未受影响、双份一致与版本 v353；21 断言全绿（BUG-LOGIN-021） |
+| `verify_shop_balance_noheader.js` | TC-073 | 无（Node 纯逻辑） | 静态校验商城余额卡无标题/积分行、等级进度与形象预览保留、顶栏标题徽章保留、双份一致与版本 v354；19 断言全绿（BUG-SHOP-009） |
+| `verify_shop_level_below_avatar.js` | TC-074 | 无（Node 纯逻辑） | 静态+vm 真实执行 `renderShop()`，校验头像卡→等级说明→进度条顺序、默认 0 分文案与累计分、CSS 首元素布局、双份一致与版本 v354；19 断言全绿（BUG-SHOP-010） |
+| `verify_login_avatar_removed.js` | TC-072 | 无（Node 纯逻辑） | 静态校验登录页无装饰头像、说明/面板完整、顶栏头像入口未受影响、双份一致与版本 v354；21 断言全绿（BUG-LOGIN-021） |
 | `verify_avatar_girl_series.js` | TC-071 | 无（Node 纯逻辑） | 女孩系完整性验证，30 断言全绿（BUG-AVATAR-011） |

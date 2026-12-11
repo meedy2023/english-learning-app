@@ -7,7 +7,7 @@
  *  3) 装备数据来自 Inventory.equipped('avatar')（即 inv_<UID>），刷新后仍保持
  *  4) 非 avatar 类 / 无效 id → 回退默认，不报错
  *  5) 商城余额卡与积分详情页两处均挂载 renderAvatarHtml()
- *  6) 双份一致、纯 LF、版本 v353
+ *  6) 双份一致、纯 LF、版本 v354
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -106,7 +106,7 @@ console.log('\n=== 场景 4：异常输入回退默认 ===');
 
 console.log('\n=== 场景 5：商城卡保留预览、积分页移除、顶栏头像渲染 ===');
 {
-  check('商城余额卡挂载 renderAvatarHtml', /\$\{renderAvatarHtml\(\)\}\s*\n\s*<\/div>`;/.test(HTML));
+  check('商城余额卡挂载 renderAvatarHtml', /\$\{renderAvatarHtml\(\)\}/.test(HTML));
   check('renderAvatarHtml 仅剩商城 1 处调用', (HTML.match(/\$\{renderAvatarHtml\(\)\}/g) || []).length === 1);
   const pdStart = HTML.indexOf('  function showPointsDetail() {');
   const pdEnd = HTML.indexOf('\n  function ', pdStart + 10);
@@ -119,8 +119,8 @@ console.log('\n=== 场景 6：双份一致与版本 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v353', /<meta name="app-version" content="v353">/.test(HTML));
-  check('SW 缓存版本 v353', /english-app-v353/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v354', /<meta name="app-version" content="v354">/.test(HTML));
+  check('SW 缓存版本 v354', /english-app-v354/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

@@ -4,7 +4,7 @@
  *  1) renderShop() 内不再渲染 shop-balance-top/title/num、标题文字与 `${state.balance} 分`
  *  2) 保留等级进度、进度条与「我的形象」预览（renderAvatarHtml）
  *  3) 顶栏标题与积分徽章不受影响（用户只要求去掉余额卡内这两处）
- *  4) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v353
+ *  4) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v354
  * 真实 vm 执行余额条渲染由 verify_shop_ui_p2.js 的断言覆盖。
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
@@ -47,11 +47,11 @@ check('顶栏视图标题仍为「🏆 积分商城」', /shop:\s*"🏆 积分�
 check('顶栏积分徽章仍在', HTML.indexOf('id="points-badge"') >= 0 || HTML.indexOf('🏆 ') >= 0);
 check('updatePointsDisplay 仍存在', HTML.indexOf('function updatePointsDisplay') >= 0);
 
-console.log('\n=== 场景 4：双份一致、纯 LF、版本 v353 ===');
+console.log('\n=== 场景 4：双份一致、纯 LF、版本 v354 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v353', /<meta name="app-version" content="v353">/.test(HTML));
-check('SW 缓存版本 v353', /english-app-v353/.test(SW));
-check('version.json 版本 v353', /"version"\s*:\s*"v353"/.test(VJ));
+check('内嵌版本 v354', /<meta name="app-version" content="v354">/.test(HTML));
+check('SW 缓存版本 v354', /english-app-v354/.test(SW));
+check('version.json 版本 v354', /"version"\s*:\s*"v354"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
