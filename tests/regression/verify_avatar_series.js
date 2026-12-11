@@ -2,12 +2,12 @@
  * TC-066：五系20款头像体系 + Q版头像框 + 旧id无感迁移（BUG-AVATAR-002）
  * 加载真实 frontend/points-shop.js（vm 最小 storage 桩），并静态校验 frontend/index.html：
  *   1. 目录共 16 款，五系（cute/school/tech/hero/girl）各 4 款，每系 stage 1-4 齐全
- *   2. 保留全部 12 个旧 id，价格/needLevel 不变（无感迁移，已装备用户不掉回默认）
+ *   2. 保留全部 12 个旧 id 与价格（已装备用户不掉回默认）；needLevel 自 BUG-SHOP-012 起按等级分档
  *   3. 新增 4 个传说 id（price 400 → legendary），稀有度派生正确
  *   4. index.html 含 SHOP_SERIES/SHOP_STAGE_BADGE/avatarArtHtml、Q版框 CSS、系列筛选页签
  *   5. avatarArtHtml 真实执行：插画 img + 稀有度描边 + 阶段角标 + 系列标签
  *   6. 顶栏 updateTopAvatar 未被破坏（仍在 getEquippedAvatar 后）
- *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v355
+ *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v356
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -66,19 +66,19 @@ SERIES_KEY.forEach(function (sk) {
   check('系列 ' + sk + ' stage 1-4 齐全', JSON.stringify(stages) === '[1,2,3,4]', JSON.stringify(stages));
 });
 
-console.log('\n=== 场景 2：12 个旧 id 无感迁移（价格/needLevel 不变）===');
-// id -> [price, needLevel]（迁移前基线）
+console.log('\n=== 场景 2：12 个旧 id 保留（价格不变，needLevel 按 BUG-SHOP-012 分档）===');
+// id -> [price, needLevel]（价格保持历史基线；needLevel 已按等级挂钩重设）
 const LEGACY = {
-  avatar_pixel: [200, 1], avatar_space: [220, 1], avatar_dino: [180, 1],
-  avatar_hero: [240, 2], avatar_ocean: [200, 1], avatar_racer: [220, 2],
-  avatar_unicorn: [220, 2], avatar_ice: [200, 1], avatar_garden: [180, 1],
-  avatar_bakery: [180, 1], avatar_star: [240, 2], avatar_forest: [200, 1]
+  avatar_pixel: [200, 2], avatar_space: [220, 3], avatar_dino: [180, 1],
+  avatar_hero: [240, 4], avatar_ocean: [200, 2], avatar_racer: [220, 3],
+  avatar_unicorn: [220, 3], avatar_ice: [200, 2], avatar_garden: [180, 1],
+  avatar_bakery: [180, 1], avatar_star: [240, 4], avatar_forest: [200, 2]
 };
 Object.keys(LEGACY).forEach(function (id) {
   const it = PointsShop.Catalog.get(id);
   check('旧 id ' + id + ' 仍存在', !!it);
   if (it) {
-    check('旧 id ' + id + ' 价格/等级不变', it.price === LEGACY[id][0] && it.needLevel === LEGACY[id][1],
+    check('旧 id ' + id + ' 价格不变/等级按分档', it.price === LEGACY[id][0] && it.needLevel === LEGACY[id][1],
       it.price + '/' + it.needLevel + ' 期望 ' + LEGACY[id].join('/'));
     check('旧 id ' + id + ' 归入五系之一', SERIES_KEY.indexOf(it.series) >= 0);
   }
@@ -155,9 +155,9 @@ check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v355', /<meta name="app-version" content="v355">/.test(HTML));
-check('SW 缓存版本 v355', /english-app-v355/.test(SW));
-check('version.json 版本 v355', /"version"\s*:\s*"v355"/.test(VJ));
+check('内嵌 app-version v356', /<meta name="app-version" content="v356">/.test(HTML));
+check('SW 缓存版本 v356', /english-app-v356/.test(SW));
+check('version.json 版本 v356', /"version"\s*:\s*"v356"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);

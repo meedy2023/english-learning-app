@@ -65,7 +65,8 @@ function setup(opts) {
       try { return JSON.parse(storage.getItem('points_' + uid) || '{}').total || 0; }
       catch (e) { return 0; }
     },
-    calcLevel: function () { return opts.level == null ? 1 : opts.level; },
+    // BUG-SHOP-012：头像 needLevel 已按等级分档到 1~7，默认给满级以专注消费逻辑；等级门槛由 low_level 用例显式传 level 覆盖
+    calcLevel: function () { return opts.level == null ? 7 : opts.level; },
     onPurchase: function (r) { purchases.push(r); },
     now: function () { return new Date('2026-12-10T10:00:00.000Z'); }
   });
@@ -131,7 +132,7 @@ try {
 
 (function () {
   var s = setup({ total: 500, level: 1 });
-  var r = PointsShop.Store.checkout('avatar_hero'); // needLevel 2
+  var r = PointsShop.Store.checkout('avatar_hero'); // needLevel 4（BUG-SHOP-012 分档）
   check('等级不足返回 low_level', r.reason === 'low_level' && r.ok === false, JSON.stringify(r));
   check('等级不足不写数据', s.storage.getItem('wallet_u1') === null);
 })();

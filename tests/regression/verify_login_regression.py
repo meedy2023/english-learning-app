@@ -56,7 +56,7 @@ toast = str(ev("document.getElementById('toast').textContent"))
 print('toast:', toast)
 # TC-003：域名拦截 —— 不请求云端 + 中文提示
 print('TC-003 结论:', 'PASS' if ev('CloudSync.canLogin()') is False and len(otp_reqs) == 0 and '云登录请前往' in toast else 'FAIL')
-# TC-002（v355）：GH 页点头像在当前页打开登录页，不外跳云站点
+# TC-002（v356）：GH 页点头像在当前页打开登录页，不外跳云站点
 before = str(ev('location.href'))
 ev('openLogin()'); time.sleep(2)
 after = str(ev('location.href'))
