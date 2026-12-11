@@ -33,7 +33,7 @@ check('points-shop.js 被页面加载', html.indexOf('<script src="points-shop.j
 check('积分详情有“逛商城”入口', html.indexOf('🏆 逛商城') >= 0);
 check('积分详情有可用余额行', html.indexOf('可用余额') >= 0);
 check('首页模块卡有商城入口', html.indexOf("openShop('home')") >= 0);
-check('类型/稀有度筛选 tab 存在', html.indexOf('data-shop-type=') >= 0 && html.indexOf('data-shop-rarity=') >= 0);
+check('筛选区只留一行系列 tab（无类型/稀有度）', html.indexOf('data-shop-series=') >= 0 && html.indexOf('data-shop-type=') < 0 && html.indexOf('data-shop-rarity=') < 0 && html.indexOf('全部稀有度') < 0 && html.indexOf('全部系列') < 0);
 check('SW 已升版（>= v329）', /english-app-v3(2[9]|[3-9]\d)/.test(sw));
 check('SW 预缓存 points-shop.js', sw.indexOf("'./points-shop.js'") >= 0);
 
@@ -101,11 +101,14 @@ function runP2(opt) {
       init: function () { throw new Error('不应重复初始化'); },
       getState: function () { return JSON.parse(JSON.stringify(state)); },
       Catalog: {
-        list: function () { return opt.catalog || [
-          { id: 'avatar_pixel', name: '像素方块探险', glyph: '🟩', category: 'avatar', price: 200, rarity: 'common', needLevel: 1, slot: 'avatar' },
-          { id: 'avatar_hero', name: '超级英雄训练营', glyph: '🦸', category: 'avatar', price: 240, rarity: 'epic', needLevel: 2, slot: 'avatar' },
-          { id: 'voucher_book', name: '买书券', glyph: '📚', category: 'voucher', price: 400, rarity: 'legendary', needLevel: 1, slot: 'avatar' }
-        ]; },
+        list: function (category) {
+          var all = opt.catalog || [
+            { id: 'avatar_pixel', name: '像素方块探险', glyph: '🟩', category: 'avatar', series: 'school', price: 200, rarity: 'common', needLevel: 1, slot: 'avatar' },
+            { id: 'avatar_hero', name: '超级英雄训练营', glyph: '🦸', category: 'avatar', series: 'hero', price: 240, rarity: 'epic', needLevel: 2, slot: 'avatar' },
+            { id: 'voucher_book', name: '买书券', glyph: '📚', category: 'voucher', price: 400, rarity: 'legendary', needLevel: 1, slot: 'avatar' }
+          ];
+          return category && category !== 'all' ? all.filter(function (i) { return i.category === category; }) : all;
+        },
         get: function (id) {
           var all = this.list();
           for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
@@ -144,7 +147,7 @@ function runP2(opt) {
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   var ctx = vm.createContext(sandbox);
-  vm.runInContext(p2Src + '\n  globalThis.__shop = { shopLevel: shopLevel, shopEarnPlan: shopEarnPlan, shopEarnGuideHtml: shopEarnGuideHtml, shopCardHtml: shopCardHtml, renderShop: renderShop, setShopType: setShopType, setShopRarity: setShopRarity, openShop: openShop, closeShop: closeShop, shopGoEarn: shopGoEarn, shopBuy: shopBuy, shopEquip: shopEquip, thresholds: SHOP_LEVEL_THRESHOLDS };', ctx, { filename: 'ShopP2.mock.js' });
+  vm.runInContext(p2Src + '\n  globalThis.__shop = { shopLevel: shopLevel, shopEarnPlan: shopEarnPlan, shopEarnGuideHtml: shopEarnGuideHtml, shopCardHtml: shopCardHtml, renderShop: renderShop, setShopSeries: setShopSeries, openShop: openShop, closeShop: closeShop, shopGoEarn: shopGoEarn, shopBuy: shopBuy, shopEquip: shopEquip, thresholds: SHOP_LEVEL_THRESHOLDS };', ctx, { filename: 'ShopP2.mock.js' });
   return { shop: ctx.__shop, elements: elements, toastLog: toastLog, viewLog: viewLog, bodyAppends: bodyAppends, sandbox: sandbox, opt: opt };
 }
 
@@ -157,8 +160,8 @@ var plan = r.shop.shopEarnPlan();
 check('引导按单次得分降序，首项 quiz_perfect', plan[0] && plan[0].action === 'quiz_perfect', JSON.stringify(plan));
 check('引导只取前三条', plan.length === 3, JSON.stringify(plan));
 var guide = r.shop.shopEarnGuideHtml(200, 50);
-check('差额文案“再攒 150 分就能解锁”', guide.indexOf('再攒 150 分就能解锁') >= 0, guide);
-check('引导展示 streak', guide.indexOf('连续学习 7 天') >= 0, guide);
+check('差额文案“再攒 150 分”', guide.indexOf('再攒 150 分') >= 0, guide);
+check('引导压成一行（差额+赚取按钮）', guide.indexOf('shop-earn-head') >= 0 && guide.indexOf('shopGoEarn(\'quiz_perfect\')') >= 0 && guide.indexOf('连续学习') < 0, guide);
 check('引导不含“积分不足”', guide.indexOf('积分不足') < 0);
 
 console.log('\n=== 4. 商品卡四种状态 ===');
@@ -170,7 +173,7 @@ check('可购买：无半透明 locked', cardOk.indexOf('shop-item locked') < 0)
 check('普通稀有度有文字标签', cardOk.indexOf('shop-rarity-common') >= 0 && cardOk.indexOf('普通') >= 0);
 var cardPoor = r.shop.shopCardHtml(baseItem, { level: 1, balance: 50, owned: [], equipped: {} });
 check('余额不足：整卡半透明', cardPoor.indexOf('shop-item locked') >= 0);
-check('余额不足：显示差额进度与去赚取', cardPoor.indexOf('再攒 150 分就能解锁') >= 0 && cardPoor.indexOf("shopGoEarn('quiz_perfect')") >= 0);
+check('余额不足：显示差额进度与去赚取', cardPoor.indexOf('再攒 150 分') >= 0 && cardPoor.indexOf("shopGoEarn('quiz_perfect')") >= 0);
 var cardOwned = r.shop.shopCardHtml(baseItem, { level: 1, balance: 500, owned: ['avatar_pixel'], equipped: { avatar: 'avatar_pixel' } });
 check('已装备：显示不可点“装备中”', cardOwned.indexOf('装备中') >= 0 && cardOwned.indexOf('disabled') >= 0);
 var cardSwitch = r.shop.shopCardHtml(baseItem, { level: 1, balance: 500, owned: ['avatar_pixel'], equipped: {} });
@@ -185,12 +188,11 @@ var r2 = runP2({ state: { total: 500, balance: 500 } });
 r2.shop.renderShop();
 check('余额条不再显示商城标题与分数', r2.elements['shop-balance-slot'].innerHTML.indexOf('shop-balance-top') < 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('🏆 积分商城') < 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('shop-balance-num') < 0);
 check('余额条显示等级进度', r2.elements['shop-balance-slot'].innerHTML.indexOf('Lv.3') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('距下一级还差 200 分') >= 0);
-check('商品列表渲染 3 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 3);
-r2.shop.setShopType('theme');
-check('主题分类无商品时显示空态', r2.elements['shop-list'].innerHTML.indexOf('即将开放') >= 0);
-r2.shop.setShopType('all');
-r2.shop.setShopRarity('legendary');
-check('传说筛选只剩 1 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 1);
+check('商品列表只渲染 avatar 类（2 张卡，奖励券已不显示）', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 2 && r2.elements['shop-list'].innerHTML.indexOf('买书券') < 0);
+r2.shop.setShopSeries('hero');
+check('竞技系列筛选只剩 1 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 1 && r2.elements['shop-list'].innerHTML.indexOf('超级英雄训练营') >= 0);
+r2.shop.setShopSeries('all');
+check('全部系列恢复 2 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 2);
 r2.shop.openShop('home');
 check('打开商城切到 shop 视图', r2.viewLog[r2.viewLog.length - 1] === 'shop');
 r2.shop.closeShop();

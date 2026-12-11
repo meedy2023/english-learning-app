@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261211-v356 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261211-v357 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v356">
+  <meta name="app-version" content="v357">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +54,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v356';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v357';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -225,7 +225,6 @@
     .shop-level-line { font-size:12px; opacity:0.92; margin-top:8px; }
     .shop-level-bar { height:6px; background:rgba(255,255,255,0.28); border-radius:3px; overflow:hidden; margin-top:6px; }
     .shop-level-fill { height:100%; background:#fff; border-radius:3px; transition:width 0.4s; }
-    .shop-tabs { display:flex; gap:6px; overflow-x:auto; padding:4px 0 10px; -webkit-overflow-scrolling:touch; }
     .shop-tab {
       flex:0 0 auto; padding:7px 14px; border-radius:999px; border:1px solid #e0e6ff;
       background:#fff; color:#777; font-size:12px; font-weight:600; cursor:pointer;
@@ -304,7 +303,7 @@
       box-shadow:0 1px 4px rgba(0,0,0,0.15);
     }
     .shop-series-tag { margin-left:6px; font-size:10px; font-weight:700; color:#fff; padding:1px 6px; border-radius:999px; }
-    .shop-series-tabs { display:flex; gap:6px; overflow-x:auto; padding:2px 0 10px; -webkit-overflow-scrolling:touch; }
+    .shop-series-tabs { display:flex; gap:6px; overflow-x:auto; padding:4px 0 12px; -webkit-overflow-scrolling:touch; }
     .shop-meta { flex:1; min-width:0; }
     .shop-name { font-size:14px; font-weight:700; color:#333; margin-bottom:3px; }
     .shop-sub { font-size:11px; color:#999; display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
@@ -321,12 +320,13 @@
     .shop-action button.ghost { background:#f5f7ff; color:#6c63ff; border:1px solid #e0e6ff; }
     .shop-action button:disabled { background:#e5e7ef; color:#aaa; cursor:default; }
     .shop-earn { margin-top:6px; }
-    .shop-earn-bar { height:5px; background:#eee; border-radius:3px; overflow:hidden; }
+    .shop-earn-head { display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:11px; color:#6c63ff; font-weight:700; }
+    .shop-earn-bar { height:5px; background:#eee; border-radius:3px; overflow:hidden; margin-top:5px; }
     .shop-earn-fill { height:100%; background:linear-gradient(90deg,#4f9fff,#6c63ff); border-radius:3px; }
-    .shop-earn-links { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .shop-earn-links { display:inline-flex; flex-wrap:wrap; gap:5px; }
     .shop-earn-links button {
       border:1px solid #e0e6ff; background:#f5f7ff; color:#6c63ff; border-radius:999px;
-      padding:4px 9px; font-size:11px; cursor:pointer;
+      padding:2px 8px; font-size:10px; font-weight:600; cursor:pointer;
     }
     .shop-badge-new {
       display:inline-block; background:linear-gradient(135deg,#4f9fff,#6c63ff); color:#fff; font-size:10px; font-weight:700;
@@ -1691,21 +1691,9 @@
   <!-- ======= 积分商城（独立视图，风格 B 游戏化徽章） ======= -->
   <div id="view-shop" class="view">
     <div id="shop-balance-slot"></div>
-    <div class="shop-tabs" id="shop-type-tabs">
-      <button type="button" class="shop-tab active" data-shop-type="all" onclick="setShopType('all')">全部</button>
-      <button type="button" class="shop-tab" data-shop-type="avatar" onclick="setShopType('avatar')">头像</button>
-      <button type="button" class="shop-tab" data-shop-type="theme" onclick="setShopType('theme')">主题</button>
-      <button type="button" class="shop-tab" data-shop-type="voucher" onclick="setShopType('voucher')">奖励券</button>
-    </div>
-    <div class="shop-tabs" id="shop-rarity-tabs">
-      <button type="button" class="shop-tab active" data-shop-rarity="all" onclick="setShopRarity('all')">全部稀有度</button>
-      <button type="button" class="shop-tab" data-shop-rarity="common" onclick="setShopRarity('common')">普通</button>
-      <button type="button" class="shop-tab" data-shop-rarity="rare" onclick="setShopRarity('rare')">稀有</button>
-      <button type="button" class="shop-tab" data-shop-rarity="epic" onclick="setShopRarity('epic')">史诗</button>
-      <button type="button" class="shop-tab" data-shop-rarity="legendary" onclick="setShopRarity('legendary')">传说</button>
-    </div>
+    <!-- BUG-SHOP-013 / TC-077：筛选区只保留一行系列 tab（一个系列一个 tab），类型/稀有度两行移除 -->
     <div class="shop-series-tabs" id="shop-series-tabs">
-      <button type="button" class="shop-tab active" data-shop-series="all" onclick="setShopSeries('all')">全部系列</button>
+      <button type="button" class="shop-tab active" data-shop-series="all" onclick="setShopSeries('all')">全部</button>
       <button type="button" class="shop-tab" data-shop-series="cute" onclick="setShopSeries('cute')">🥚 萌物</button>
       <button type="button" class="shop-tab" data-shop-series="school" onclick="setShopSeries('school')">✏️ 校园</button>
       <button type="button" class="shop-tab" data-shop-series="tech" onclick="setShopSeries('tech')">🤖 科技</button>
@@ -2052,8 +2040,7 @@ const API = ".";
   ];
 
   let _shopReturnView = 'home';
-  let _shopType = 'all';
-  let _shopRarity = 'all';
+  // BUG-SHOP-013 / TC-077：筛选只按系列（一个系列一个 tab），类型/稀有度状态已移除
   let _shopSeries = 'all';
 
   // BUG-AVATAR-003：插画头像资源路径。商品目录 art 字段优先，缺字段时按 id 兜底（兼容测试桩）。
@@ -2100,10 +2087,8 @@ const API = ".";
       return `<button type="button" onclick="shopGoEarn('${a.action}')">${a.label} +${Points.RULES[a.action]}</button>`;
     }).join('');
     return `<div class="shop-earn">
-      <div style="font-size:11px;color:#6c63ff;font-weight:700">再攒 ${need} 分就能解锁</div>
+      <div class="shop-earn-head">再攒 ${need} 分 · <span class="shop-earn-links">${links}</span></div>
       <div class="shop-earn-bar"><div class="shop-earn-fill" style="width:${pct}%"></div></div>
-      <div style="font-size:10px;color:#aaa;margin-top:3px">连续学习 ${Points.getData().streak || 0} 天 · 保持节奏</div>
-      <div class="shop-earn-links">${links}</div>
     </div>`;
   }
 
@@ -2179,14 +2164,12 @@ const API = ".";
     const iconHtml = isAvatar
       ? `<button type="button" class="avatar-thumb-btn" onclick="openAvatarPreview('${item.id}')" title="点击查看大图">${avatarArtHtml(item, 48)}</button>`
       : `<div class="shop-icon">${item.glyph || '🏅'}</div>`;
-    const seriesTag = isAvatar
-      ? `<span class="shop-series-tag" style="background:${SHOP_SERIES[item.series].color}">${SHOP_SERIES[item.series].label}系</span>`
-      : '';
+    // BUG-SHOP-013 / TC-077：系列已由顶部 tab 表达，卡片不再重复标注「XX系」
     return `<div class="shop-item${locked ? ' locked' : ''}${equipped ? ' equipped' : ''}" style="border-left-color:${rarity.color}">
       ${iconHtml}
       <div class="shop-meta">
-        <div class="shop-name">${item.name}${seriesTag}${isNew ? '<span class="shop-badge-new">新</span>' : ''}</div>
-        <div class="shop-sub"><span class="shop-rarity shop-rarity-${item.rarity}">${rarity.label}</span><span>${item.price} 分</span></div>
+        <div class="shop-name">${item.name}${isNew ? '<span class="shop-badge-new">新</span>' : ''}</div>
+        <div class="shop-sub"><span class="shop-rarity shop-rarity-${item.rarity}">${rarity.label}</span><span>${item.price} 分</span>${!levelOk ? `<span>需要 Lv.${item.needLevel}</span>` : ''}</div>
         ${(!owned && !affordable && levelOk) ? shopEarnGuideHtml(item.price, state.balance) : ''}
       </div>
       <div class="shop-action">${actionHtml}</div>
@@ -2218,27 +2201,17 @@ const API = ".";
       <div class="shop-level-bar"><div class="shop-level-fill" style="width:${Math.max(0, Math.min(100, levelPct))}%"></div></div>
     </div>`;
 
-    document.querySelectorAll('#shop-type-tabs [data-shop-type]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-shop-type') === _shopType);
-    });
-    document.querySelectorAll('#shop-rarity-tabs [data-shop-rarity]').forEach(function (b) {
-      b.classList.toggle('active', b.getAttribute('data-shop-rarity') === _shopRarity);
-    });
     document.querySelectorAll('#shop-series-tabs [data-shop-series]').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-shop-series') === _shopSeries);
     });
 
-    let items = PointsShop.Catalog.list();
-    if (_shopType !== 'all') items = items.filter(function (i) { return i.category === _shopType; });
-    if (_shopRarity !== 'all') items = items.filter(function (i) { return i.rarity === _shopRarity; });
+    let items = PointsShop.Catalog.list('avatar');
     if (_shopSeries !== 'all') items = items.filter(function (i) { return i.series === _shopSeries; });
     list.innerHTML = items.length
       ? items.map(function (i) { return shopCardHtml(i, state); }).join('')
       : '<div class="shop-empty">这一类商品即将开放，先去学习攒积分吧 ✨</div>';
   }
 
-  function setShopType(t) { _shopType = t || 'all'; renderShop(); }
-  function setShopRarity(r) { _shopRarity = r || 'all'; renderShop(); }
   function setShopSeries(v) { _shopSeries = v || 'all'; renderShop(); }
 
   function openShop(from) {
@@ -6771,7 +6744,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v356');
+    u.searchParams.set('_v', 'v357');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

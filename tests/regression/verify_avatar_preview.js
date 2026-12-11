@@ -8,7 +8,7 @@
  *   - openAvatarPreview 真实执行：生成灯箱（大图 img/名称/稀有度/系列/价格 + 兑换或装备按钮）
  *   - 四种商品状态（可兑换/装备中/已拥有/等级不足）按钮文案正确
  *   - 点遮罩/Esc 关闭：closeAvatarPreview 移除灯箱
- *   - 双份 index.html 一致、纯 LF、版本 v356
+ *   - 双份 index.html 一致、纯 LF、版本 v357
  */
 'use strict';
 
@@ -63,9 +63,9 @@ check('灯箱大图使用头像资源路径', FE.indexOf('avatarArtSrc(item)') >
 check('frontend/docs 双份逐字节一致', FE === DC);
 check('frontend/index.html 纯 LF', !/\r\n/.test(FE));
 check('docs/index.html 纯 LF', !/\r\n/.test(DC));
-check('内嵌 app-version v356', /<meta name="app-version" content="v356">/.test(FE));
-check('SW 缓存版本 v356', /english-app-v356/.test(SW));
-check('version.json 版本 v356', /"version"\s*:\s*"v356"/.test(VJ));
+check('内嵌 app-version v357', /<meta name="app-version" content="v357">/.test(FE));
+check('SW 缓存版本 v357', /english-app-v357/.test(SW));
+check('version.json 版本 v357', /"version"\s*:\s*"v357"/.test(VJ));
 
 console.log('\n=== 2. shopCardHtml 真实执行：头像缩略图绑定点击预览 ===');
 var fnCard = extractFn(FE, 'shopCardHtml');

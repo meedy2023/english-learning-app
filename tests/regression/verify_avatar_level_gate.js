@@ -4,7 +4,7 @@
  *  1) 20 款头像按价格/稀有度分到 Lv.1~7，最低 180 分 5 款为 Lv.1 菜鸟专属
  *  2) needLevel 单调递增映射：180→1、200→2、220→3、240→4、400 传说→5/6/7
  *  3) 等级不足时 checkout 返回 low_level，达标后放行（用真实 CATALOG + mock calcLevel）
- *  4) 等级覆盖 1~7 无空档，双份 points-shop.js 逐字节一致、纯 LF、版本 v356
+ *  4) 等级覆盖 1~7 无空档，双份 points-shop.js 逐字节一致、纯 LF、版本 v357
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -114,8 +114,8 @@ check('frontend points-shop.js 纯 LF', SHOP_F.indexOf('\r') < 0);
 check('docs points-shop.js 纯 LF', SHOP_D.indexOf('\r') < 0);
 check('双份 index.html 逐字节一致', INDEX_F === INDEX_D);
 check('index.html 纯 LF', INDEX_F.indexOf('\r') < 0);
-check('sw.js 版本 v356', /english-app-v356/.test(SW));
-check('version.json 版本 v356', /v356/.test(VJ));
+check('sw.js 版本 v357', /english-app-v357/.test(SW));
+check('version.json 版本 v357', /v357/.test(VJ));
 
 console.log('\n==== TC-076 ' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' : ' + pass + ' pass / ' + fail + ' fail ====');
 process.exit(fail === 0 ? 0 : 1);

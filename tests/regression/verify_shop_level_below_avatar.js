@@ -4,7 +4,7 @@
  *  1) renderShop() 模板内 avatar-preview 在前、shop-level-line 在中、shop-level-bar 在后
  *  2) vm 真实执行 renderShop()，落地 innerHTML 顺序与截图一致（默认 0 分：Lv.1 菜鸟 · 距下一级还差 100 分 · 累计 0 分）
  *  3) 头像卡 CSS 改为首元素布局（margin-top:0），等级文案/进度条/累计分均保留
- *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v356
+ *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v357
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -25,7 +25,7 @@ function check(name, cond, detail) {
 
 console.log('\n=== 场景 1：renderShop 模板顺序（静态） ===');
 const s = HTML.indexOf('function renderShop()');
-const e = HTML.indexOf('function setShopType(', s);
+const e = HTML.indexOf('function setShopSeries(', s);
 check('找到 renderShop 函数体', s >= 0 && e > s);
 const body = HTML.slice(s, e > s ? e : HTML.length);
 const aPos = body.indexOf('${renderAvatarHtml()}');
@@ -82,11 +82,11 @@ check('默认 0 分文案与截图一致', out.indexOf('Lv.1 菜鸟 · 距下一
 check('进度条 fill 存在', out.indexOf('shop-level-fill') >= 0);
 check('无标题/积分大字残留', out.indexOf('shop-balance-top') < 0 && out.indexOf('积分商城') < 0);
 
-console.log('\n=== 场景 3：双份一致、纯 LF、版本 v356 ===');
+console.log('\n=== 场景 3：双份一致、纯 LF、版本 v357 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v356', /<meta name="app-version" content="v356">/.test(HTML));
-check('SW 缓存版本 v356', /english-app-v356/.test(SW));
-check('version.json 版本 v356', /"version"\s*:\s*"v356"/.test(VJ));
+check('内嵌版本 v357', /<meta name="app-version" content="v357">/.test(HTML));
+check('SW 缓存版本 v357', /english-app-v357/.test(SW));
+check('version.json 版本 v357', /"version"\s*:\s*"v357"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

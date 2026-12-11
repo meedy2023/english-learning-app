@@ -5,7 +5,7 @@
  *   2. github.io 访问 → location.replace 到官方地址、固定带 sharecode、透传业务参数、随后 return
  *   3. 官方域名 / 127.0.0.1 / localhost / file: 放行，不跳转
  *   4. 音频 CDN（AUDIO_ORIGIN 指向 github.io 静态 mp3）保留，跳转只作用于 index.html
- *   5. 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v356
+ *   5. 双份逐字节一致、纯 LF、内嵌/SW/version.json 均 v357
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 const fs = require('fs');
@@ -97,9 +97,9 @@ check('openLogin 未恢复外跳（与单入口不冲突）', (function () {
 setTimeout(function () {
   console.log('\n=== 场景 5：静态一致性 ===');
   check('index 双份一致', fs.readFileSync('frontend/index.html','utf8') === fs.readFileSync('docs/index.html','utf8'));
-  check('内嵌版本 v356', /app-version" content="v356"/.test(HTML));
-  check('SW 缓存版本 v356', /english-app-v356/.test(SWJS));
-  check('version.json v356', /"version"\s*:\s*"v356"/.test(fs.readFileSync('frontend/version.json','utf8')));
+  check('内嵌版本 v357', /app-version" content="v357"/.test(HTML));
+  check('SW 缓存版本 v357', /english-app-v357/.test(SWJS));
+  check('version.json v357', /"version"\s*:\s*"v357"/.test(fs.readFileSync('frontend/version.json','utf8')));
   check('全部文件纯 LF', ['frontend/index.html','docs/index.html','frontend/sw.js','docs/sw.js','frontend/version.json','docs/version.json']
     .every(f => !fs.readFileSync(f).includes(Buffer.from('\r\n'))));
 
