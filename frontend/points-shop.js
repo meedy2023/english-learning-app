@@ -75,6 +75,7 @@
     for (var k in item) if (Object.prototype.hasOwnProperty.call(item, k)) copy[k] = item[k];
     copy.rarity = rarityOfPrice(copy.price, copy.category);
     copy.slot = 'avatar';
+    if (copy.category === 'avatar') copy.art = 'avatars/' + copy.id + '.webp';
     return copy;
   });
 

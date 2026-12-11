@@ -7,7 +7,7 @@
  *  3) 装备数据来自 Inventory.equipped('avatar')（即 inv_<UID>），刷新后仍保持
  *  4) 非 avatar 类 / 无效 id → 回退默认，不报错
  *  5) 商城余额卡与积分详情页两处均挂载 renderAvatarHtml()
- *  6) 双份一致、纯 LF、版本 v342
+ *  6) 双份一致、纯 LF、版本 v343
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -76,6 +76,8 @@ console.log('\n=== 场景 2：装备 avatar → 渲染装扮 ===');
   const html = vm.runInContext('renderAvatarHtml()', sb);
   check('显示装扮名称', html.indexOf('我的形象 · 超级英雄训练营') >= 0);
   check('显示 glyph 🦸', html.indexOf('🦸') >= 0);
+  check('商城预览使用插画 img', html.indexOf('class="art-img"') >= 0);
+  check('商城预览引用正确资源', html.indexOf('avatars/avatar_hero.webp') >= 0);
   check('史诗稀有度取色 #6c63ff', html.indexOf('#6c63ff') >= 0);
   check('稀有度渐变边框', html.indexOf('linear-gradient(135deg,#fff,') >= 0);
   check('显示稀有度标签「史诗」', html.indexOf('史诗 · 已装备') >= 0);
@@ -117,8 +119,8 @@ console.log('\n=== 场景 6：双份一致与版本 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v342', /<meta name="app-version" content="v342">/.test(HTML));
-  check('SW 缓存版本 v342', /english-app-v342/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v343', /<meta name="app-version" content="v343">/.test(HTML));
+  check('SW 缓存版本 v343', /english-app-v343/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

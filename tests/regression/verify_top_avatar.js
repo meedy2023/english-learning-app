@@ -7,7 +7,7 @@
  *  3) 无效 id / 非 avatar 类 → 回退默认，不抛错
  *  4) 兑换/装备/切页/启动均调用 updateTopAvatar（静态校验真实源码）
  *  5) 积分详情页无 renderAvatarHtml 预览，商城余额卡保留 1 处
- *  6) 双份一致、纯 LF、版本 v342
+ *  6) 双份一致、纯 LF、版本 v343
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -61,6 +61,7 @@ console.log('\n=== 场景 1：未装备 → 顶栏头像默认 👤 ===');
   check('默认 title 为账号与云同步', c.btn.title === '账号与云同步');
   check('默认背景恢复半透明白', /rgba\(255,255,255,0\.2\)/.test(c.btn.style.background));
   check('默认无稀有度描边', c.btn.style.boxShadow === '');
+  check('默认清除插画背景图', c.btn.style.backgroundImage === 'none');
 }
 
 console.log('\n=== 场景 2：装备 avatar → 顶栏头像显示装备形象 ===');
@@ -74,6 +75,7 @@ console.log('\n=== 场景 2：装备 avatar → 顶栏头像显示装备形象 =
   check('title 保留登录入口提示', c.btn.title.indexOf('账号与云同步') >= 0);
   check('背景为稀有度渐变', /linear-gradient\(135deg,#fff,#6c63ff33\)/.test(c.btn.style.background));
   check('描边为稀有度色 #6c63ff', c.btn.style.boxShadow.indexOf('#6c63ff') >= 0);
+  check('顶栏头像使用插画背景图', /avatars\/avatar_hero\.webp/.test(c.btn.style.backgroundImage));
 }
 
 console.log('\n=== 场景 3：无效 id / 非 avatar 类 → 回退默认 ===');
@@ -111,8 +113,8 @@ check('商城余额卡保留 renderAvatarHtml（1 处）', (HTML.match(/\$\{rend
 console.log('\n=== 场景 6：双份一致与版本 ===');
 const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v342', /<meta name="app-version" content="v342">/.test(HTML));
-check('SW 缓存版本 v342', /english-app-v342/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v343', /<meta name="app-version" content="v343">/.test(HTML));
+check('SW 缓存版本 v343', /english-app-v343/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

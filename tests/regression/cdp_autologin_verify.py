@@ -38,7 +38,7 @@ print('currentView after openLogin:', ev('typeof currentView !== "undefined" ? c
 print('login view visible:', ev("document.getElementById('view-login').classList.contains('active') || getComputedStyle(document.getElementById('view-login')).display !== 'none'"))
 
 print()
-print('========== 场景2（v342）：非云域名(GitHub Pages) openLogin 不外跳，当前页开登录页 ==========')
+print('========== 场景2（v343）：非云域名(GitHub Pages) openLogin 不外跳，当前页开登录页 ==========')
 nav('http://127.0.0.1:8765/index.html')
 # openLogin 源码不应再含 autologin 外跳逻辑
 src = ev('openLogin.toString()')

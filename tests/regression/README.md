@@ -39,20 +39,21 @@
 | `verify_points_shop_p0.js` | TC-040~044 | 无（Node 纯逻辑） | 积分消费领域层 43 断言：链路隔离/幂等/余额/异常分支/回滚/损坏数据容错 |
 | `verify_new_device_first_login.js` | TC-045 | 无（Node 纯逻辑） | 抽取 `index.html` 真实 `_syncKeys`/`CloudSync` 源码 + mock SDK，验证新设备首次登录 pull/push 方向；9 断言全绿（BUG-SYNC-001 已修复） |
 | `verify_shop_sync_p1.js` | TC-046~048 | 无（Node 纯逻辑） | 抽取真实 `_syncKeys`/导入合并代码，验证消费四键白名单、ledger 去重、spent 流水重算、inv/voucher 合并与容错；16 断言全绿 |
-| `verify_shop_ui_p2.js` | TC-049~052 | 无（Node 纯逻辑） | 抽取真实 P2 商城代码块 + 最小 DOM 桩，验证独立视图/入口、等级条、四状态、再攒引导、兑换/装备/庆祝/同步闭环；42 断言全绿 |
+| `verify_shop_ui_p2.js` | TC-049~052 | 无（Node 纯逻辑） | 抽取真实 P2 商城代码块 + 最小 DOM 桩，验证独立视图/入口、等级条、四状态、再攒引导、兑换/装备/庆祝/同步闭环；44 断言全绿 |
 | `verify_cache_buster.js` | TC-053 | 无（Node 纯逻辑） | 抽取真实自检/SW 注册脚本 + BOM 桩，验证注销 SW、只删 HTML 缓存（保留音频）、每版只清一次、透传 sharecode、双份一致；15 断言全绿（BUG-CACHE-001） |
 | `verify_pwa_version_fix.js` | TC-054 | 无（Node 纯逻辑） | 抽取真实 `loadAppVersion`/自愈/`clearAppCache`/SW 注册脚本，验证版本号内嵌优先、死锁消除、sharecode 兜底、清标记重载；19 断言全绿（BUG-CACHE-002） |
 | `verify_shop_theme.js` | TC-055 | 无（Node 纯逻辑） | 抽取真实商城 CSS/稀有度表/入口内联色，验证无橙金跳色、蓝紫渐变统一、稀有度递进、双份一致；40 断言全绿（BUG-UI-001） |
 | `verify_points_display.js` | TC-056/057 | 无（Node 纯逻辑） | 徽章/积分详情显示可用余额、总积分/已兑换标注、兑换后刷新、金杯图标统一；22 断言全绿 |
-| `verify_avatar_p3.js` | TC-058 | 无（Node 纯逻辑） | 抽取真实 `getEquippedAvatar`/`renderAvatarHtml`，验证默认态/装扮渲染/稀有度取色/刷新保持；22 断言全绿 |
+| `verify_avatar_p3.js` | TC-058 | 无（Node 纯逻辑） | 抽取真实 `getEquippedAvatar`/`renderAvatarHtml`，验证默认态/装扮渲染/插画 img/稀有度取色/刷新保持；24 断言全绿 |
 | `verify_points_backup_removed.js` | TC-059 | 无（Node 纯逻辑） | 积分页无备份/导入入口，底层同步函数保留供抽取，双份一致；30 断言全绿 |
-| `verify_top_avatar.js` | TC-060 | 无（Node 纯逻辑） | 顶栏头像换装 glyph/稀有度描边、兑换/切页/启动刷新、积分页无预览；24 断言全绿 |
+| `verify_top_avatar.js` | TC-060 | 无（Node 纯逻辑） | 顶栏头像换装插画背景图/稀有度描边、兑换/切页/启动刷新、积分页无预览；26 断言全绿 |
 | `verify_version_probe.js` | TC-061 | 无（Node 纯逻辑） | version.json 线上探针、死锁兜底、无 sharecode 补默认值、SW activate 通知重载；22 断言全绿（BUG-CACHE-003） |
 | `verify_settings_backup_removed.js` | TC-062 | 无（Node 纯逻辑） | 设置页无「💾 数据备份」分组/备份恢复按钮/建议定期备份文案，关于分组完整、div 平衡、底层函数保留、双份一致与版本 v339；21 断言全绿（BUG-SETTINGS-001） |
 | `verify_avatar_stay_in_app.js` | TC-063 | 无（Node 纯逻辑） | `openLogin` 无外跳（location.href/autologin/home）、保留当前页 switchView('login')、历史 autologin 入口兼容、双份一致与版本 v339；18 断言全绿（BUG-PWA-002） |
-| `verify_single_entry.js` | TC-064 | 无（Node 纯逻辑） | vm 桩执行顶部跳转：github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v342；28 断言全绿（BUG-ENTRY-001） |
-| `verify_cloud_avatar_sync.js` | TC-065 | 无（Node 纯逻辑） | vm 桩执行 `doApply` 验证落地后刷新顶栏头像、保留积分/指纹刷新，静态校验 `shopEquip` 立即上云、双份一致与版本 v342；12 断言全绿（BUG-AVATAR-001） |
-| `verify_avatar_series.js` | TC-066 | 无（Node 纯逻辑） | vm 加载真实 points-shop.js 验证四系16款/旧id价格等级零变化/4传说id，静态+vm 验证 Q版头像框与系列筛选、双份一致与版本 v342；78 断言全绿（BUG-AVATAR-002） |
+| `verify_single_entry.js` | TC-064 | 无（Node 纯逻辑） | vm 桩执行顶部跳转：github.io→官方地址+sharecode+参数透传、官方/本地/file 放行、音频 CDN 保留、双份一致与版本 v343；28 断言全绿（BUG-ENTRY-001） |
+| `verify_cloud_avatar_sync.js` | TC-065 | 无（Node 纯逻辑） | vm 桩执行 `doApply` 验证落地后刷新顶栏头像、保留积分/指纹刷新，静态校验 `shopEquip` 立即上云、双份一致与版本 v343；12 断言全绿（BUG-AVATAR-001） |
+| `verify_avatar_series.js` | TC-066 | 无（Node 纯逻辑） | vm 加载真实 points-shop.js 验证四系16款/旧id价格等级零变化/4传说id/插画 art 字段，静态+vm 验证插画头像框与系列筛选、双份一致与版本 v343；98 断言全绿（BUG-AVATAR-002） |
+| `verify_avatar_art_assets.js` | TC-067 | 无（Node 纯逻辑） | 校验 16 张 WebP 资源双份一致、商品 art 字段、商城/顶栏插画渲染、SW 预缓存、双份纯 LF 与版本 v343；97 断言全绿（BUG-AVATAR-003） |
 | `cdp_autologin_nav_verify.py` / `cdp_autologin_verify.py` | TC-016/063 | CDP + 8765 | 非云域名点击头像不外跳、当前页打开登录页（v339 起） |
 | `verify_login_tc002_003b.py` / `verify_login_regression.py` | TC-002/003 | CDP + 9222 | GH 域名点头像 URL 不变、登录页 active、无云端请求 |
 

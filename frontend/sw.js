@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v342';
+const CACHE = 'english-app-v343';
 const ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,22 @@ const ASSETS = [
   './data/phonics.json',
   './data/toefl.json',
   './data/toefl-plan.json',
+  './avatars/avatar_dino.webp',
+  './avatars/avatar_garden.webp',
+  './avatars/avatar_bakery.webp',
+  './avatars/avatar_cute_4.webp',
+  './avatars/avatar_pixel.webp',
+  './avatars/avatar_ice.webp',
+  './avatars/avatar_star.webp',
+  './avatars/avatar_school_4.webp',
+  './avatars/avatar_ocean.webp',
+  './avatars/avatar_space.webp',
+  './avatars/avatar_racer.webp',
+  './avatars/avatar_tech_4.webp',
+  './avatars/avatar_unicorn.webp',
+  './avatars/avatar_hero.webp',
+  './avatars/avatar_forest.webp',
+  './avatars/avatar_hero_4.webp',
 ];
 
 self.addEventListener('install', (e) => {

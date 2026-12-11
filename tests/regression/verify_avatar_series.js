@@ -5,9 +5,9 @@
  *   2. 保留全部 12 个旧 id，价格/needLevel 不变（无感迁移，已装备用户不掉回默认）
  *   3. 新增 4 个传说 id（price 400 → legendary），稀有度派生正确
  *   4. index.html 含 SHOP_SERIES/SHOP_STAGE_BADGE/avatarArtHtml、Q版框 CSS、系列筛选页签
- *   5. avatarArtHtml 真实执行：圆形框 + 放大 glyph + 稀有度描边 + 阶段角标 + 系列标签
+ *   5. avatarArtHtml 真实执行：插画 img + 稀有度描边 + 阶段角标 + 系列标签
  *   6. 顶栏 updateTopAvatar 未被破坏（仍在 getEquippedAvatar 后）
- *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v342
+ *   7. 双份 index.html / points-shop.js 逐字节一致、纯 LF、内嵌/SW/version.json 均 v343
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
@@ -106,12 +106,14 @@ check('系列筛选页签 data-shop-series 存在', HTML.indexOf('id="shop-serie
 check('setShopSeries 函数存在', HTML.indexOf('function setShopSeries') >= 0);
 check('renderShop 含系列筛选分支', HTML.indexOf("i.series === _shopSeries") >= 0);
 check('商城卡含系列标签 shop-series-tag', HTML.indexOf('shop-series-tag') >= 0);
+check('插画头像 CSS .art-img 存在', HTML.indexOf('.art-img') >= 0);
+check('插画路径函数 avatarArtSrc 存在', HTML.indexOf('function avatarArtSrc') >= 0);
 
 console.log('\n=== 场景 6：avatarArtHtml 真实执行（Q版框结构）===');
 (function () {
-  const a = HTML.indexOf('  function avatarArtHtml(item, size) {');
-  const b = HTML.indexOf('\n  }', a);
-  const fnSrc = HTML.slice(a, b + 5);
+  const a = HTML.indexOf('  function avatarArtSrc(item) {');
+  const b = HTML.indexOf('  function shopLevel(total) {', a);
+  const fnSrc = HTML.slice(a, b);
   const RARITY = {
     common: { label: '普通', color: '#8c8c8c' }, rare: { label: '稀有', color: '#4f9fff' },
     epic: { label: '史诗', color: '#6c63ff' }, legendary: { label: '传说', color: '#4a45b8' }
@@ -128,6 +130,8 @@ console.log('\n=== 场景 6：avatarArtHtml 真实执行（Q版框结构）===')
   const out = sb.__art({ series: 'cute', rarity: 'legendary', stage: 4, glyph: '👑' }, 54);
   check('Q版框含圆形框 class avatar-art', out.indexOf('class="avatar-art"') >= 0);
   check('Q版框放大主形象 glyph 👑', out.indexOf('👑') >= 0 && out.indexOf('art-face') >= 0);
+  check('Q版框使用插画 img', out.indexOf('class="art-img"') >= 0);
+  check('插画 img 带兜底资源路径', /src="avatars\/[^"]+\.webp"/.test(out));
   check('Q版框稀有度描边 legendary #4a45b8', out.indexOf('border:3px solid #4a45b8') >= 0);
   check('Q版框阶段角标 art-stage 👑', out.indexOf('art-stage') >= 0);
   check('Q版框系列渐变底', out.indexOf('linear-gradient(135deg,#fff,') >= 0);
@@ -136,6 +140,11 @@ console.log('\n=== 场景 6：avatarArtHtml 真实执行（Q版框结构）===')
   try { sb.__art({ rarity: 'common', glyph: '🥚' }, 40); } catch (e) { safe = false; }
   check('Q版框缺 series/stage 字段不抛错（兼容旧桩）', safe);
 })();
+
+console.log('\n=== 场景 6.5：16 款插画资源路径随商品目录下发 ===');
+all.forEach(function (i) {
+  check(i.id + ' 含插画 art 字段', i.art === 'avatars/' + i.id + '.webp', i.art);
+});
 
 console.log('\n=== 场景 7：顶栏头像链路与双份一致 ===');
 const ue = HTML.indexOf('function getEquippedAvatar()');
@@ -146,9 +155,9 @@ check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v342', /<meta name="app-version" content="v342">/.test(HTML));
-check('SW 缓存版本 v342', /english-app-v342/.test(SW));
-check('version.json 版本 v342', /"version"\s*:\s*"v342"/.test(VJ));
+check('内嵌 app-version v343', /<meta name="app-version" content="v343">/.test(HTML));
+check('SW 缓存版本 v343', /english-app-v343/.test(SW));
+check('version.json 版本 v343', /"version"\s*:\s*"v343"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);
