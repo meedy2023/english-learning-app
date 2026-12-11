@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261211-v357 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261211-v358 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -9,7 +9,7 @@
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v357">
+  <meta name="app-version" content="v358">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +54,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v357';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v358';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -237,9 +237,9 @@
       border-radius:14px; padding:10px 14px; margin-top:0;
     }
     .avatar-frame {
-      flex:0 0 54px; width:54px; height:54px; border-radius:50%;
+      flex:0 0 72px; width:72px; height:72px; border-radius:50%;
       display:flex; align-items:center; justify-content:center;
-      font-size:30px; line-height:1; background:#fff;
+      font-size:40px; line-height:1; background:#fff;
       box-shadow:0 2px 10px rgba(79,159,255,0.35);
     }
     .avatar-frame.is-default { background:rgba(255,255,255,0.35); box-shadow:none; }
@@ -261,7 +261,7 @@
 
     /* 兑换头像：点击缩略图查看大图（灯箱预览） */
     .avatar-thumb-btn {
-      flex:0 0 54px; width:54px; height:54px; padding:0; border:none; background:none;
+      flex:0 0 76px; width:76px; height:76px; padding:0; border:none; background:none;
       display:flex; align-items:center; justify-content:center; cursor:zoom-in; border-radius:50%;
     }
     .avatar-thumb-btn:active { transform:scale(0.94); }
@@ -271,7 +271,7 @@
       display:flex; align-items:center; justify-content:center; padding:20px;
     }
     .avatar-preview-card {
-      background:#fff; border-radius:24px; padding:22px 20px 20px; width:min(340px,92vw);
+      background:#fff; border-radius:24px; padding:22px 20px 20px; width:min(380px,94vw);
       text-align:center; position:relative; box-shadow:0 20px 60px rgba(0,0,0,0.35);
     }
     .avatar-preview-close {
@@ -279,7 +279,7 @@
       font-size:26px; color:#999; cursor:pointer; line-height:1; padding:4px 8px;
     }
     .avatar-preview-big {
-      width:210px; height:210px; object-fit:contain; display:block; margin:0 auto 12px;
+      width:280px; height:280px; object-fit:contain; display:block; margin:0 auto 12px;
       border-radius:18px;
     }
     .avatar-preview-name { font-size:18px; font-weight:800; color:#333; margin-bottom:8px; }
@@ -297,8 +297,8 @@
     .avatar-art .art-face, .avatar-frame .art-face { width:100%; height:100%; line-height:1; }
     .avatar-art .art-img, .avatar-frame .art-img { width:100%; height:100%; object-fit:cover; border-radius:50%; display:block; }
     .avatar-art .art-stage {
-      position:absolute; right:-3px; bottom:-3px; font-size:12px; line-height:1;
-      width:18px; height:18px; border-radius:50%; background:#fff; border:1px solid rgba(0,0,0,0.08);
+      position:absolute; right:-3px; bottom:-3px; font-size:14px; line-height:1;
+      width:22px; height:22px; border-radius:50%; background:#fff; border:1px solid rgba(0,0,0,0.08);
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 1px 4px rgba(0,0,0,0.15);
     }
@@ -2162,7 +2162,7 @@ const API = ".";
     }
     const isAvatar = item.category === 'avatar' && item.series && SHOP_SERIES[item.series];
     const iconHtml = isAvatar
-      ? `<button type="button" class="avatar-thumb-btn" onclick="openAvatarPreview('${item.id}')" title="点击查看大图">${avatarArtHtml(item, 48)}</button>`
+      ? `<button type="button" class="avatar-thumb-btn" onclick="openAvatarPreview('${item.id}')" title="点击查看大图">${avatarArtHtml(item, 72)}</button>`
       : `<div class="shop-icon">${item.glyph || '🏅'}</div>`;
     // BUG-SHOP-013 / TC-077：系列已由顶部 tab 表达，卡片不再重复标注「XX系」
     return `<div class="shop-item${locked ? ' locked' : ''}${equipped ? ' equipped' : ''}" style="border-left-color:${rarity.color}">
@@ -2355,7 +2355,7 @@ const API = ".";
     const sDef = (typeof SHOP_SERIES !== 'undefined' && SHOP_SERIES[item.series]) || { color: rarity.color, soft: rarity.color + '22' };
     const bDef = (typeof SHOP_STAGE_BADGE !== 'undefined' && SHOP_STAGE_BADGE[item.stage]) || '';
     return `<div class="avatar-preview">
-      <div class="avatar-frame avatar-art" style="width:54px;height:54px;border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${sDef.soft})">
+      <div class="avatar-frame avatar-art" style="width:72px;height:72px;border:3px solid ${rarity.color};background:linear-gradient(135deg,#fff,${sDef.soft})">
         <span class="art-face" style="width:100%;height:100%"><img class="art-img" src="${item.art || ('avatars/' + (item.id || 'default') + '.webp')}" alt="${item.glyph || '🦸'} ${rarity.label}" onerror="this.style.display='none';this.parentNode.textContent='${item.glyph || '🦸'}'"></span>
         <span class="art-stage" style="color:${sDef.color}">${bDef}</span>
       </div>
@@ -6744,7 +6744,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v357');
+    u.searchParams.set('_v', 'v358');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

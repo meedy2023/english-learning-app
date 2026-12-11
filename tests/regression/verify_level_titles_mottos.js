@@ -5,7 +5,7 @@
  *  2) 阈值 0/100/300/700/1500/3000/6000 与 shopLevel 算法不变（消费不影响等级）
  *  3) vm 真实执行 shopLevelInfo()：各阈值点返回正确等级名+座右铭
  *  4) vm 真实执行 renderAvatarHtml()：默认态/已装备态头像卡都渲染当前等级座右铭
- *  5) renderShop 等级行走新名字；双份 index.html 逐字节一致、纯 LF、版本 v357
+ *  5) renderShop 等级行走新名字；双份 index.html 逐字节一致、纯 LF、版本 v358
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -96,16 +96,16 @@ const h7 = api.renderAvatarHtml();
 check('满级态含学神座右铭', h7.indexOf('“' + MOTTOS[6] + '”') >= 0, h7);
 check('满级态不再含菜鸟座右铭', h7.indexOf('“' + MOTTOS[0] + '”') < 0);
 
-console.log('\n=== 场景 4：余额卡等级行与双份一致、版本 v357 ===');
+console.log('\n=== 场景 4：余额卡等级行与双份一致、版本 v358 ===');
 const s = HTML.indexOf('function renderShop()');
 const e = HTML.indexOf('function setShopType(', s);
 const body = HTML.slice(s, e);
 check('等级行仍用 SHOP_LEVEL_TITLES', body.indexOf('SHOP_LEVEL_TITLES[lv - 1]') >= 0);
 check('余额卡顺序仍为头像→等级→进度条', body.indexOf('${renderAvatarHtml()}') < body.indexOf('class="shop-level-line"') && body.indexOf('class="shop-level-line"') < body.indexOf('class="shop-level-bar"'));
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v357', /<meta name="app-version" content="v357">/.test(HTML));
-check('SW 缓存版本 v357', /english-app-v357/.test(SW));
-check('version.json 版本 v357', /"version"\s*:\s*"v357"/.test(VJ));
+check('内嵌版本 v358', /<meta name="app-version" content="v358">/.test(HTML));
+check('SW 缓存版本 v358', /english-app-v358/.test(SW));
+check('version.json 版本 v358', /"version"\s*:\s*"v358"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

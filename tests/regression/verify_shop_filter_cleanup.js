@@ -5,7 +5,7 @@
  *  2) 卡片不再重复标注「XX系」（shop-series-tag 仅保留在灯箱大图详情里）
  *  3) 余额不足引导压成一行 shop-earn-head，去掉冗余的「连续学习 N 天」文案
  *  4) renderShop 只按系列过滤，列表只渲染 avatar 类（奖励券/主题不再混入）
- *  5) vm 真实执行 setShopSeries 过滤与卡片渲染；双份一致、纯 LF、版本 v357
+ *  5) vm 真实执行 setShopSeries 过滤与卡片渲染；双份一致、纯 LF、版本 v358
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -119,8 +119,8 @@ check('vm 余额不足卡片含紧凑引导', poorCard.indexOf('shop-earn-head')
 console.log('\n=== 5. 双份/版本一致性 ===');
 check('双份 index.html 逐字节一致', HTML === DOCS);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
-check('sw.js 版本 v357', /english-app-v357/.test(SW));
-check('version.json 版本 v357', /v357/.test(VJ));
+check('sw.js 版本 v358', /english-app-v358/.test(SW));
+check('version.json 版本 v358', /v358/.test(VJ));
 
 console.log('\n==== TC-077 ' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' : ' + pass + ' pass / ' + fail + ' fail ====');
 process.exit(fail === 0 ? 0 : 1);
