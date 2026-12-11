@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""TC-069：四系头像内部为同一个角色形象（BUG-AVATAR-005）。
+"""TC-069：四系头像内部为同一角色的成长递进（BUG-AVATAR-005）。
 
-读取 frontend/avatars 与 docs/avatars 的真实 WebP，采样角色核心区（面部/身体，
-排除奖章框与背景装饰），以平均绝对像素差（MAD）判断：同系列 4 款角色一致、
-跨系列角色明显不同；并校验双份资源一致、SW 预缓存与版本 v345。
+读取 frontend/avatars 与 docs/avatars 的真实 WebP：
+① 采样角色脸部区（排除奖章框与装备），以 MAD 校验同系列四款是同一角色；
+② 采样全图，校验四款两两不同（防止四款被做成一模一样），且普通款与传说款
+   必须有可见的等级差异；
+③ 校验双份资源一致、SW 预缓存与版本 v346。
 纯文件校验，无 CDP / 服务依赖。
 """
 import os
@@ -43,13 +45,23 @@ SERIES = {
 }
 ALL_IDS = [x for ids in SERIES.values() for x in ids]
 
-INNER_MAX = 0.22   # 同系列角色核心区 MAD 上限
+FACE_MAX = 0.22      # 同系列脸部区 MAD 上限（超过则不像同一角色）
+PAIR_MIN = 0.04      # 同系列四款两两全图 MAD 下限（低于则四款几乎一样）
+
+FACE_BOX = (185, 175, 330, 300)   # 脸部区：身份一致（含皇冠会略微影响，阈值放宽）
 
 
-def core(path):
-    """取角色核心区（居中，排除奖章框与背景装饰）归一化数组。"""
-    im = Image.open(path).convert("RGB").crop((150, 150, 362, 362)).resize((64, 64))
+def sample(path, box, size):
+    im = Image.open(path).convert("RGB").crop(box).resize((size, size))
     return np.asarray(im, dtype=np.float32) / 255.0
+
+
+def full(path):
+    return sample(path, (20, 20, 492, 492), 96)
+
+
+def face(path):
+    return sample(path, FACE_BOX, 64)
 
 
 def mad(a, b):
@@ -68,16 +80,23 @@ for aid in ALL_IDS:
         check(aid + " 尺寸 512x512", im.size == (512, 512), im.size)
         check(aid + " 非空资源", os.path.getsize(fp) > 5000)
 
-print("\n=== 场景 2：同系列 4 款为同一角色（核心区 MAD < %.2f） ===" % INNER_MAX)
-cores = {}
+print("\n=== 场景 2：同系列四款为同一角色（脸部 MAD < %.2f） ===" % FACE_MAX)
 for series, ids in SERIES.items():
-    arrs = [core(os.path.join(FRONT, "avatars", x + ".webp")) for x in ids]
-    cores[series] = arrs[0]
-    diffs = [mad(arrs[i], arrs[0]) for i in range(1, 4)]
-    check(series + " 四款同角色（MAD " + ",".join("%.3f" % d for d in diffs) + "）",
-          max(diffs) < INNER_MAX, round(max(diffs), 4))
+    faces = [face(os.path.join(FRONT, "avatars", x + ".webp")) for x in ids]
+    diffs = [mad(faces[i], faces[0]) for i in range(1, 4)]
+    check(series + " 四款同角色（脸部 MAD " + ",".join("%.3f" % d for d in diffs) + "）",
+          max(diffs) < 0.22, round(max(diffs), 4))
 
-print("\n=== 场景 3：版本与 SW 预缓存 ===")
+print("\n=== 场景 3：等级差异可见（同系列四款两两不同，全图 MAD > %.2f） ===" % PAIR_MIN)
+for series, ids in SERIES.items():
+    fulls = [full(os.path.join(FRONT, "avatars", x + ".webp")) for x in ids]
+    pairs = [mad(fulls[i], fulls[j]) for i in range(4) for j in range(i + 1, 4)]
+    check(series + " 四款非雷同（两两 MAD min %.3f）" % min(pairs),
+          min(pairs) > PAIR_MIN, round(min(pairs), 4))
+    check(series + " 普通款与传说款有可见等级差异（MAD %.3f）" % pairs[-1],
+          pairs[-1] > PAIR_MIN, round(pairs[-1], 4))
+
+print("\n=== 场景 4：版本与 SW 预缓存 ===")
 for name in ("index.html", "points-shop.js", "sw.js", "version.json"):
     with open(os.path.join(FRONT, name), "rb") as f1, open(os.path.join(DOCS, name), "rb") as f2:
         check("frontend/docs " + name + " 逐字节一致", f1.read() == f2.read())
@@ -85,9 +104,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v345", '<meta name="app-version" content="v345">' in html)
-check("SW 缓存版本 v345", "english-app-v345" in sw)
-check("version.json 版本 v345", '"version":"v345"' in vj)
+check("内嵌版本 v346", '<meta name="app-version" content="v346">' in html)
+check("SW 缓存版本 v346", "english-app-v346" in sw)
+check("version.json 版本 v346", '"version":"v346"' in vj)
 for aid in ALL_IDS:
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

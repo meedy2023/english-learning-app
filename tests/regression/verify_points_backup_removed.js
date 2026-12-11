@@ -5,7 +5,7 @@
  *  2) exportPoints / importPoints 函数定义已移除
  *  3) 设置页「💾 数据备份」UI 与 exportAllData / importAllData 按钮已移除；底层函数保留供同步回归抽取
  *  4) 首次访问提示文案不再引导「导出备份」
- *  5) 双份逐字节一致、纯 LF、版本 v345
+ *  5) 双份逐字节一致、纯 LF、版本 v346
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -57,8 +57,8 @@ check('首次提示不再出现「导出备份」', HTML.indexOf('查看详情�
 
 console.log('\n=== 场景 6：双份一致与版本 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v345', /<meta name="app-version" content="v345">/.test(HTML));
-check('SW 缓存版本 v345', /english-app-v345/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v346', /<meta name="app-version" content="v346">/.test(HTML));
+check('SW 缓存版本 v346', /english-app-v346/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
