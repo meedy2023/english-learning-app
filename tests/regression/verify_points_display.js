@@ -72,7 +72,7 @@ console.log('\n=== 场景 2：金色卡片显示可用积分并标注 ===');
   check('保留「总积分用于等级，不影响兑换」说明', /总积分用于等级，不影响兑换/.test(HTML));
   check('逛商城按钮图标为金杯 🏆（与金色卡片一致）', HTML.indexOf('🏆 逛商城 · 用积分兑换徽章') >= 0);
   check('逛商城按钮不再用旧 🏬 图标', HTML.indexOf('🏬 逛商城') < 0);
-  check('商城页三处标题图标全部为 🏆（余额卡/视图标题/首页商城卡）', (HTML.match(/🏆 积分商城/g) || []).length === 3);
+  check('商城页两处标题图标为 🏆（视图标题/首页商城卡，余额卡标题已移除）', (HTML.match(/🏆 积分商城/g) || []).length === 2);
   check('全页无残留 🏬 图标', HTML.indexOf('🏬') < 0);
   check('showPointsDetail 中定义 spendable', /function showPointsDetail\(\) \{\s*const data = Points\.getData\(\);\s*const spendable = getSpendablePoints\(\);/.test(HTML));
   check('不再出现旧的「总积分」大字标签', /font-size:32px;font-weight:700">\$\{data\.total\}<\/div>\s*<div[^>]*>总积分</.test(HTML) === false);
@@ -103,13 +103,13 @@ console.log('\n=== 场景 3：兑换成功后同步刷新徽章 ===');
   check('兑换成功后仍触发云同步', synced === 1);
 }
 
-// ========== 场景 4：双份一致 + 版本 v352 ==========
+// ========== 场景 4：双份一致 + 版本 v353 ==========
 console.log('\n=== 场景 4：双份一致与版本号 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v352', /<meta name="app-version" content="v352">/.test(HTML));
-  check('SW 缓存版本 v352', /english-app-v352/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v353', /<meta name="app-version" content="v353">/.test(HTML));
+  check('SW 缓存版本 v353', /english-app-v353/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

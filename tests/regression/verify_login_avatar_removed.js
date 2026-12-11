@@ -5,7 +5,7 @@
  *  2) 保留说明文案、cloud-sync-panel、返回按钮、页面标题
  *  3) 顶栏 #login-btn 仍保留（只删登录页装饰头像，不删入口）
  *  4) div 开闭平衡、view-login 结构完整
- *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v352
+ *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v353
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -53,11 +53,11 @@ const opens = (view.match(/<div\b/g) || []).length;
 const closes = (view.match(/<\/div>/g) || []).length;
 check('div 开闭标签平衡 (' + opens + '/' + closes + ')', opens === closes);
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v352 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v353 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v352', /<meta name="app-version" content="v352">/.test(HTML));
-check('SW 缓存版本 v352', /english-app-v352/.test(SW));
-check('version.json 版本 v352', /"version"\s*:\s*"v352"/.test(VJ));
+check('内嵌版本 v353', /<meta name="app-version" content="v353">/.test(HTML));
+check('SW 缓存版本 v353', /english-app-v353/.test(SW));
+check('version.json 版本 v353', /"version"\s*:\s*"v353"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

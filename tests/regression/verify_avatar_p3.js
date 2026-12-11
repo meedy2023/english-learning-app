@@ -7,7 +7,7 @@
  *  3) 装备数据来自 Inventory.equipped('avatar')（即 inv_<UID>），刷新后仍保持
  *  4) 非 avatar 类 / 无效 id → 回退默认，不报错
  *  5) 商城余额卡与积分详情页两处均挂载 renderAvatarHtml()
- *  6) 双份一致、纯 LF、版本 v352
+ *  6) 双份一致、纯 LF、版本 v353
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -119,8 +119,8 @@ console.log('\n=== 场景 6：双份一致与版本 ===');
 {
   const DOCS = fs.readFileSync(path.join(__dirname, '..', '..', 'docs', 'index.html'), 'utf8');
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v352', /<meta name="app-version" content="v352">/.test(HTML));
-  check('SW 缓存版本 v352', /english-app-v352/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v353', /<meta name="app-version" content="v353">/.test(HTML));
+  check('SW 缓存版本 v353', /english-app-v353/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

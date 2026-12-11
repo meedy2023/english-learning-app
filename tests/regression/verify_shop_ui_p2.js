@@ -183,7 +183,7 @@ check('史诗稀有度有文字标签', cardLevel.indexOf('shop-rarity-epic') >=
 console.log('\n=== 5. 视图渲染与交互 ===');
 var r2 = runP2({ state: { total: 500, balance: 500 } });
 r2.shop.renderShop();
-check('余额条显示商城标题与余额', r2.elements['shop-balance-slot'].innerHTML.indexOf('🏆 积分商城') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('500 分') >= 0);
+check('余额条不再显示商城标题与分数', r2.elements['shop-balance-slot'].innerHTML.indexOf('shop-balance-top') < 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('🏆 积分商城') < 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('shop-balance-num') < 0);
 check('余额条显示等级进度', r2.elements['shop-balance-slot'].innerHTML.indexOf('Lv.3') >= 0 && r2.elements['shop-balance-slot'].innerHTML.indexOf('距下一级还差 200 分') >= 0);
 check('商品列表渲染 3 张卡', (r2.elements['shop-list'].innerHTML.match(/class="shop-item/g) || []).length === 3);
 r2.shop.setShopType('theme');
