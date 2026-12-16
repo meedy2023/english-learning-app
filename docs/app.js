@@ -1,4 +1,4 @@
-/* 英语学习小助手主应用脚本（v361 自 index.html 外置，defer 加载不阻塞骨架首绘） */
+/* 英语学习小助手主应用脚本（v362 自 index.html 外置，defer 加载不阻塞骨架首绘） */
   // ========== 全局状态 ==========
 const API = ".";
   let USER_ID = localStorage.getItem("user_id") || ("user_" + Math.random().toString(36).substr(2, 8));
@@ -4904,7 +4904,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v361');
+    u.searchParams.set('_v', 'v362');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
@@ -10380,7 +10380,9 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
 
 
   // ========== 底部导航 ==========
-  document.write(`
+  // v362 修复：主脚本改为 defer 后 document.write 在文档解析完成时被浏览器忽略，
+  // 底部导航 DOM 不再生成。改用 insertAdjacentHTML 在解析完成后追加，位置与原先一致。
+  document.body.insertAdjacentHTML('beforeend', `
   <div class="bottom-nav">
     <div id="nav-home" class="nav-item active" onclick="backToGrade()">
       <span class="nav-item-icon">🏠</span>年级
