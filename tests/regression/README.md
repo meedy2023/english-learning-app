@@ -45,6 +45,7 @@
 | `verify_external_app_boot.js` | TC-080 | 无（Node 纯逻辑） | 校验主脚本外置并压缩为 app.min.js（392KB、sha1 对齐源码、index gzip<13KB）、styles.css preload 非阻塞、fflate.js defer 在 app.min 之前、四条 defer 顺序、8s 启动挂起兜底、SW 预缓存 app.min.js/styles.css/fflate.js 与 HTML 缓存优先、双份一致纯 LF；64 断言全绿（BUG-PERF-004/005） |
 | `verify_weaknet_boot.js` | TC-081 | 无（Node 纯逻辑） | 校验首绘前字节 gzip<6KB、关键内联 CSS<2KB、大 CSS/fflate 外置、最大内联 script<8KB、自愈脚本后置、app.min.js 压缩与 sha1、SW HTML stale-while-revalidate 与预缓存；31 断言全绿（BUG-PERF-005） |
 | `verify_external_app_boot.js` §8 | TC-082 | 无（Node 纯逻辑） | 校验底部导航不再用 document.write，app.js/app.min.js 均以 insertAdjacentHTML 追加，4 入口齐全、styles.css 固定定位；防止 defer 后导航消失（BUG-NAV-001） |
+| `verify_bottom_nav_runtime.mjs` | TC-083 | 自启 headless Chrome + 内置静态服务（无外部依赖） | 端到端断言底部导航 DOM/固定定位/4 入口/点击高亮/无静默异常；8 断言全绿，反向验证删导航即失败（BUG-NAV-001） |
 | `verify_pwa_version_fix.js` | TC-054 | 无（Node 纯逻辑） | 抽取真实 `loadAppVersion`/自愈/`clearAppCache`/SW 注册脚本，验证版本号内嵌优先、死锁消除、sharecode 兜底、清标记重载；19 断言全绿（BUG-CACHE-002） |
 | `verify_shop_theme.js` | TC-055 | 无（Node 纯逻辑） | 抽取真实商城 CSS/稀有度表/入口内联色，验证无橙金跳色、蓝紫渐变统一、稀有度递进、双份一致；40 断言全绿（BUG-UI-001） |
 | `verify_points_display.js` | TC-056/057 | 无（Node 纯逻辑） | 徽章/积分详情显示可用余额、总积分/已兑换标注、兑换后刷新、金杯图标统一；22 断言全绿 |
