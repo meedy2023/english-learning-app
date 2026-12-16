@@ -27,6 +27,14 @@
 | `cdp_rate_limit_cooldown_verify.py` | TC-024~026 | CDP + 8765 | 限流中文提示、60 秒冷却、render 重绘保持 |
 | `cdp_login_align_verify.py` | TC-009/010/027/028 | CDP + 8765 | 输入框/按钮 96px 对齐、轻量返回按钮 |
 | `cdp_autologin_verify.py` | TC-016~018 | CDP + 8765 | 无感知跳转、autologin 参数落地与清理 |
+| `verify_avatar_girl_series.js` | TC-071 | 无（Node 纯逻辑） | 女孩系完整性验证，30 断言全绿（BUG-AVATAR-011） |
+| `verify_login_avatar_removed.js` | TC-072 | 无（Node 纯逻辑） | 静态校验登录页无装饰头像、说明/面板完整、顶栏头像入口未受影响、双份一致与版本 v362；21 断言全绿（BUG-LOGIN-021） |
+| `verify_shop_balance_noheader.js` | TC-073 | 无（Node 纯逻辑） | 静态校验商城余额卡无标题/积分行、等级进度与形象预览保留、顶栏标题徽章保留、双份一致与版本 v362；19 断言全绿（BUG-SHOP-009） |
+| `verify_shop_level_below_avatar.js` | TC-074 | 无（Node 纯逻辑） | 静态+vm 真实执行 `renderShop()`，校验头像卡→等级说明→进度条顺序、默认 0 分文案与累计分、CSS 首元素布局、双份一致与版本 v362；19 断言全绿（BUG-SHOP-010） |
+| `verify_level_titles_mottos.js` | TC-075 | 无（Node 纯逻辑） | 静态+vm 校验 7 名/7 座右铭一一对应、阈值与算法不变、各阈值点等级与座右铭、头像卡座右铭渲染、双份一致与版本 v362；47 断言全绿（BUG-SHOP-011） |
+| `verify_avatar_level_gate.js` | TC-076 | 无（Node 纯逻辑） | 加载真实 points-shop.js 校验 20 款头像 needLevel 按价格/稀有度分档 Lv.1~7、180 分 5 款菜鸟专属、等级覆盖 1~7、真实 checkout low_level 门槛、页面「需要 Lv.」提示、双份一致与版本 v362；84 断言全绿（BUG-SHOP-012） |
+| `verify_shop_filter_cleanup.js` | TC-077 | 无（Node 纯逻辑） | 静态校验商城筛选区只留一行系列 tab、类型/稀有度 DOM 与状态函数移除、卡片去系列角标、引导压成一行；vm 真实执行 setShopSeries 过滤与卡片渲染、双份一致与版本 v362；30 断言全绿（BUG-SHOP-013） |
+| `verify_avatar_enlarge.js` | TC-078 | 无（Node 纯逻辑） | 静态校验商城缩略图 72px/按钮 76px、灯箱 280px、我的形象卡 72px、角标 22px、点击放大功能保持；vm 真实执行 shopCardHtml 确认传入 72px；双份一致与版本 v362；30 断言全绿（BUG-AVATAR-012） |
 | `cdp_autologin_nav_verify.py` | TC-017 | CDP + 8765 | 落地自动打开登录页 |
 | `cdp_autosync_test2.py` | TC-012 | CDP + 8765 | 自动同步方向正确 |
 | `cdp_audio_origin_verify.py` / `cdp_audio_final_verify.py` | TC-035 | CDP + 网络 | 音频分流 AUDIO_ORIGIN 返回 200 |
@@ -42,7 +50,7 @@
 | `verify_shop_ui_p2.js` | TC-049~052 | 无（Node 纯逻辑） | 抽取真实 P2 商城代码块 + 最小 DOM 桩，验证独立视图/入口、等级条、四状态、再攒引导、兑换/装备/庆祝/同步闭环；44 断言全绿 |
 | `verify_cache_buster.js` | TC-053 | 无（Node 纯逻辑） | 抽取真实自检/SW 注册脚本 + BOM 桩，验证首次进入不清理不重载、旧版升级清理+重载、旧 SW 残留仍重载、每版只清一次、透传 sharecode、双份一致；22 断言全绿（BUG-CACHE-001/PERF-003） |
 | `verify_first_open_no_reload.js` | TC-079 | 无（Node 纯逻辑） | 校验 head 预载与骨架 15s 兜底、api-shim 加载零 fetch + load 后空闲预载、grades 同步返回、SW 仅升级通知重载、同版本消息守卫、预缓存瘦身与版本 v362；27 断言全绿（BUG-PERF-003） |
-| `verify_external_app_boot.js` | TC-080 | 无（Node 纯逻辑） | 校验主脚本外置并压缩为 app.min.js（392KB、sha1 对齐源码、index gzip<13KB）、styles.css preload 非阻塞、fflate.js defer 在 app.min 之前、四条 defer 顺序、8s 启动挂起兜底、SW 预缓存 app.min.js/styles.css/fflate.js 与 HTML 缓存优先、双份一致纯 LF；64 断言全绿（BUG-PERF-004/005） |
+| `verify_external_app_boot.js` | TC-080 | 无（Node 纯逻辑） | 校验主脚本外置并压缩为 app.min.js（392KB、sha1 对齐源码、index gzip<13KB）、styles.css preload 非阻塞、fflate.js defer 在 app.min 之前、四条 defer 顺序、8s 启动挂起兜底、SW 预缓存 app.min.js/styles.css/fflate.js 与 HTML 缓存优先、双份一致纯 LF；69 断言全绿（含 §8 底部导航断言，BUG-PERF-004/005） |
 | `verify_weaknet_boot.js` | TC-081 | 无（Node 纯逻辑） | 校验首绘前字节 gzip<6KB、关键内联 CSS<2KB、大 CSS/fflate 外置、最大内联 script<8KB、自愈脚本后置、app.min.js 压缩与 sha1、SW HTML stale-while-revalidate 与预缓存；31 断言全绿（BUG-PERF-005） |
 | `verify_external_app_boot.js` §8 | TC-082 | 无（Node 纯逻辑） | 校验底部导航不再用 document.write，app.js/app.min.js 均以 insertAdjacentHTML 追加，4 入口齐全、styles.css 固定定位；防止 defer 后导航消失（BUG-NAV-001） |
 | `verify_bottom_nav_runtime.mjs` | TC-083 | 自启 headless Chrome + 内置静态服务（无外部依赖） | 端到端断言底部导航 DOM/固定定位/4 入口/点击高亮/无静默异常；8 断言全绿，反向验证删导航即失败（BUG-NAV-001） |
@@ -79,6 +87,10 @@ node verify_new_device_first_login.js  # 换设备首次登录同步方向：Nod
 node verify_shop_sync_p1.js            # P1 白名单与导入合并：Node 纯逻辑（TC-046~048）
 node verify_shop_ui_p2.js              # P2 商城 UI：Node 纯逻辑（TC-049~052）
 node verify_cache_buster.js            # 缓存强制更新：Node 纯逻辑（TC-053）
+node verify_first_open_no_reload.js  # 首访免二次重载（TC-079）
+node verify_external_app_boot.js     # 外置/压缩与启动兜底（TC-080）
+node verify_weaknet_boot.js          # 弱网首绘治理（TC-081）
+node verify_bottom_nav_runtime.mjs  # 底部导航端到端守卫（TC-083，自启 Chrome）
 node verify_pwa_version_fix.js         # 桌面 PWA 版本卡旧修复：Node 纯逻辑（TC-054）
 node verify_shop_theme.js              # 商城配色一致性：Node 纯逻辑（TC-055）
 ```
@@ -91,11 +103,3 @@ node verify_shop_theme.js              # 商城配色一致性：Node 纯逻辑�
 - mock 类脚本通过 `Page.addScriptToEvaluateOnNewDocument` 注入假的 `WorkBuddyCloud`，不产生真实短信或云写入。
 - 修改 `index.html` / `sw.js` 后，须按 `LOGIN_CLOUDSYNC_TEST_CASES.md` 第四节发布清单逐项回归。
 
-| `verify_shop_balance_noheader.js` | TC-073 | 无（Node 纯逻辑） | 静态校验商城余额卡无标题/积分行、等级进度与形象预览保留、顶栏标题徽章保留、双份一致与版本 v362；19 断言全绿（BUG-SHOP-009） |
-| `verify_shop_level_below_avatar.js` | TC-074 | 无（Node 纯逻辑） | 静态+vm 真实执行 `renderShop()`，校验头像卡→等级说明→进度条顺序、默认 0 分文案与累计分、CSS 首元素布局、双份一致与版本 v362；19 断言全绿（BUG-SHOP-010） |
-| `verify_level_titles_mottos.js` | TC-075 | 无（Node 纯逻辑） | 静态+vm 校验 7 名/7 座右铭一一对应、阈值与算法不变、各阈值点等级与座右铭、头像卡座右铭渲染、双份一致与版本 v362；47 断言全绿（BUG-SHOP-011） |
-| `verify_avatar_level_gate.js` | TC-076 | 无（Node 纯逻辑） | 加载真实 points-shop.js 校验 20 款头像 needLevel 按价格/稀有度分档 Lv.1~7、180 分 5 款菜鸟专属、等级覆盖 1~7、真实 checkout low_level 门槛、页面「需要 Lv.」提示、双份一致与版本 v362；84 断言全绿（BUG-SHOP-012） |
-| `verify_shop_filter_cleanup.js` | TC-077 | 无（Node 纯逻辑） | 静态校验商城筛选区只留一行系列 tab、类型/稀有度 DOM 与状态函数移除、卡片去系列角标、引导压成一行；vm 真实执行 setShopSeries 过滤与卡片渲染、双份一致与版本 v362；30 断言全绿（BUG-SHOP-013） |
-| `verify_avatar_enlarge.js` | TC-078 | 无（Node 纯逻辑） | 静态校验商城缩略图 72px/按钮 76px、灯箱 280px、我的形象卡 72px、角标 22px、点击放大功能保持；vm 真实执行 shopCardHtml 确认传入 72px；双份一致与版本 v362；30 断言全绿（BUG-AVATAR-012） |
-| `verify_login_avatar_removed.js` | TC-072 | 无（Node 纯逻辑） | 静态校验登录页无装饰头像、说明/面板完整、顶栏头像入口未受影响、双份一致与版本 v362；21 断言全绿（BUG-LOGIN-021） |
-| `verify_avatar_girl_series.js` | TC-071 | 无（Node 纯逻辑） | 女孩系完整性验证，30 断言全绿（BUG-AVATAR-011） |
