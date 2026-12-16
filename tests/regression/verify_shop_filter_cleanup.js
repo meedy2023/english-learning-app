@@ -5,7 +5,7 @@
  *  2) 卡片不再重复标注「XX系」（shop-series-tag 仅保留在灯箱大图详情里）
  *  3) 余额不足引导压成一行 shop-earn-head，去掉冗余的「连续学习 N 天」文案
  *  4) renderShop 只按系列过滤，列表只渲染 avatar 类（奖励券/主题不再混入）
- *  5) vm 真实执行 setShopSeries 过滤与卡片渲染；双份一致、纯 LF、版本 v360
+ *  5) vm 真实执行 setShopSeries 过滤与卡片渲染；双份一致、纯 LF、版本 v361
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
@@ -14,7 +14,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..', '..');
-function read(rel) { var __s = fs.readFileSync(path.join(ROOT, rel), 'utf8'); return /index\.html$/.test(rel) ? __s + fs.readFileSync(path.join(ROOT, rel.replace(/index\.html$/, 'app.js')), 'utf8') : __s; }
+function read(rel) { var __s = fs.readFileSync(path.join(ROOT, rel), 'utf8'); return /index\.html$/.test(rel) ? __s + fs.readFileSync(path.join(ROOT, rel.replace(/index\.html$/, 'styles.css')), 'utf8') + fs.readFileSync(path.join(ROOT, rel.replace(/index\.html$/, 'app.js')), 'utf8') : __s; }
 const HTML = read('frontend/index.html');
 const DOCS = read('docs/index.html');
 const SW = read('frontend/sw.js');
@@ -119,8 +119,8 @@ check('vm 余额不足卡片含紧凑引导', poorCard.indexOf('shop-earn-head')
 console.log('\n=== 5. 双份/版本一致性 ===');
 check('双份 index.html 逐字节一致', HTML === DOCS);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
-check('sw.js 版本 v360', /english-app-v360/.test(SW));
-check('version.json 版本 v360', /v360/.test(VJ));
+check('sw.js 版本 v361', /english-app-v361/.test(SW));
+check('version.json 版本 v361', /v361/.test(VJ));
 
 console.log('\n==== TC-077 ' + (fail === 0 ? 'ALL PASS' : 'FAILED') + ' : ' + pass + ' pass / ' + fail + ' fail ====');
 process.exit(fail === 0 ? 0 : 1);

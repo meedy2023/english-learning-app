@@ -8,14 +8,14 @@
  *   - openAvatarPreview 真实执行：生成灯箱（大图 img/名称/稀有度/系列/价格 + 兑换或装备按钮）
  *   - 四种商品状态（可兑换/装备中/已拥有/等级不足）按钮文案正确
  *   - 点遮罩/Esc 关闭：closeAvatarPreview 移除灯箱
- *   - 双份 index.html 一致、纯 LF、版本 v360
+ *   - 双份 index.html 一致、纯 LF、版本 v361
  */
 'use strict';
 
 var fs = require('fs');
 var path = require('path');
 var vm = require('vm');
-function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'styles.css'), 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 var ROOT = path.join(__dirname, '..', '..');
 var FE = __idx(path.join(ROOT, 'frontend', 'index.html'));
@@ -64,9 +64,9 @@ check('灯箱大图使用头像资源路径', FE.indexOf('avatarArtSrc(item)') >
 check('frontend/docs 双份逐字节一致', FE === DC);
 check('frontend/index.html 纯 LF', !/\r\n/.test(FE));
 check('docs/index.html 纯 LF', !/\r\n/.test(DC));
-check('内嵌 app-version v360', /<meta name="app-version" content="v360">/.test(FE));
-check('SW 缓存版本 v360', /english-app-v360/.test(SW));
-check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
+check('内嵌 app-version v361', /<meta name="app-version" content="v361">/.test(FE));
+check('SW 缓存版本 v361', /english-app-v361/.test(SW));
+check('version.json 版本 v361', /"version"\s*:\s*"v361"/.test(VJ));
 
 console.log('\n=== 2. shopCardHtml 真实执行：头像缩略图绑定点击预览 ===');
 var fnCard = extractFn(FE, 'shopCardHtml');

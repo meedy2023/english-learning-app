@@ -1,9 +1,11 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v360';
+const CACHE = 'english-app-v361';
 const ASSETS = [
   './',
   './index.html',
-  './app.js',
+  './styles.css',
+  './fflate.js',
+  './app.min.js',
   './api-shim.js',
   './points-shop.js',
   './manifest.json',
@@ -93,16 +95,22 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (isHtml) {
+    // HTML：缓存优先 + 后台刷新（stale-while-revalidate）
+    // 弱网/移动网络下直接从本地缓存秒开，不再每次等网络往返；后台拉新版更新缓存。
+    // 若线上已发新版，页面内 version.json 探针会触发清理重载，旧缓存不会长期滞留。
     e.respondWith(
-      fetch(e.request)
-        .then((resp) => {
-          if (resp && resp.status === 200) {
-            const clone = resp.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, clone));
-          }
-          return resp;
-        })
-        .catch(() => caches.match(e.request))
+      caches.match(e.request, { ignoreSearch: true }).then((cached) => {
+        const network = fetch(e.request)
+          .then((resp) => {
+            if (resp && resp.status === 200) {
+              const clone = resp.clone();
+              caches.open(CACHE).then((c) => c.put(e.request, clone));
+            }
+            return resp;
+          })
+          .catch(() => cached);
+        return cached || network;
+      })
     );
     return;
   }

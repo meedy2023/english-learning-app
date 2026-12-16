@@ -7,14 +7,14 @@
  *  3) 装备数据来自 Inventory.equipped('avatar')（即 inv_<UID>），刷新后仍保持
  *  4) 非 avatar 类 / 无效 id → 回退默认，不报错
  *  5) 商城余额卡与积分详情页两处均挂载 renderAvatarHtml()
- *  6) 双份一致、纯 LF、版本 v360
+ *  6) 双份一致、纯 LF、版本 v361
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
-function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'styles.css'), 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const HTML = __idx(path.join(__dirname, '..', '..', 'frontend', 'index.html'));
 let pass = 0, fail = 0;
@@ -120,8 +120,8 @@ console.log('\n=== 场景 6：双份一致与版本 ===');
 {
   const DOCS = __idx(path.join(__dirname, '..', '..', 'docs', 'index.html'));
   check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-  check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
-  check('SW 缓存版本 v360', /english-app-v360/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
+  check('内嵌版本 v361', /<meta name="app-version" content="v361">/.test(HTML));
+  check('SW 缓存版本 v361', /english-app-v361/.test(fs.readFileSync(path.join(__dirname,'..','..','frontend','sw.js'),'utf8')));
 }
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

@@ -1,4 +1,4 @@
-/* 英语学习小助手主应用脚本（v360 自 index.html 外置，defer 加载不阻塞骨架首绘） */
+/* 英语学习小助手主应用脚本（v361 自 index.html 外置，defer 加载不阻塞骨架首绘） */
   // ========== 全局状态 ==========
 const API = ".";
   let USER_ID = localStorage.getItem("user_id") || ("user_" + Math.random().toString(36).substr(2, 8));
@@ -4904,7 +4904,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v360');
+    u.searchParams.set('_v', 'v361');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }

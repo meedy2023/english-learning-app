@@ -7,14 +7,14 @@
  *  4) art-stage 角标同步放大到 22px
  *  5) 点击放大功能保持：onclick=openAvatarPreview、灯箱遮罩/Esc 关闭、兑换/装备入口
  *  6) vm 真实执行 shopCardHtml，确认传入 avatarArtHtml 的尺寸为 72
- *  7) 双份一致、纯 LF、版本 v360
+ *  7) 双份一致、纯 LF、版本 v361
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
-function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'styles.css'), 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const FE = __idx(path.join(__dirname, '..', '..', 'frontend', 'index.html'));
 const DC = __idx(path.join(__dirname, '..', '..', 'docs', 'index.html'));
@@ -112,9 +112,9 @@ console.log('\n=== 7. 双份一致与版本 ===');
 check('frontend/docs 双份逐字节一致', FE === DC);
 check('frontend/index.html 纯 LF', !/\r\n/.test(FE));
 check('docs/index.html 纯 LF', !/\r\n/.test(DC));
-check('内嵌 app-version v360', /<meta name="app-version" content="v360">/.test(FE));
-check('SW 缓存版本 v360', /english-app-v360/.test(SW));
-check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
+check('内嵌 app-version v361', /<meta name="app-version" content="v361">/.test(FE));
+check('SW 缓存版本 v361', /english-app-v361/.test(SW));
+check('version.json 版本 v361', /"version"\s*:\s*"v361"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
 process.exit(fail ? 1 : 0);
