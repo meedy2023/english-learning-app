@@ -1,15 +1,18 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261211-v358 - 强制刷新机制 + 版本号内嵌（不再依赖可能被 403/缓存污染的 sw.js fetch） -->
+  <!-- Version: 20261216-v359 - 首次打开免二次重载（秒开）+ 版本号内嵌 + 关键脚本预载 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>英语学习小助手</title>
+  <!-- 首屏关键脚本预载：与 HTML 解析并行下载，避免串行等待 -->
+  <link rel="preload" href="api-shim.js" as="script">
+  <link rel="preload" href="points-shop.js" as="script">
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v358">
+  <meta name="app-version" content="v359">
   <!-- 强制版本更新：旧 SW 缓存会一直喂旧 HTML，普通清缓存清不到 SW 层。
        判定用「内嵌版本 vs localStorage 标记」，不一致就清；清完重载带 _v。
        只删 HTML 缓存条目，保留音频缓存避免重新下载；注销全部 SW 强制走网络。 -->
@@ -54,7 +57,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v358';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v359';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {
@@ -89,8 +92,20 @@
     }
 
     try {
-      // 快路径：本地标记 != 内嵌版本（首次/升版/标记污染）→ 立即清 + 重载。
-      if (localStorage.getItem(FLAG) !== APP_VER) { purgeAndReload(APP_VER); return; }
+      var _flag = localStorage.getItem(FLAG);
+      if (_flag === APP_VER) {
+        // 已是最新版本标记：直接渲染，走下方异步探针兜底
+      } else if (_flag === null && !(navigator.serviceWorker && navigator.serviceWorker.controller)) {
+        // 首次访问（全新设备，且没有旧 SW 在接管）：没有旧缓存可清，
+        // 直接写标记继续渲染，不再「清缓存 + 重载」把整页下载两遍（首次打开白屏的主因）。
+        localStorage.setItem(FLAG, APP_VER);
+        try { sessionStorage.setItem('__ver_probe_' + APP_VER, '1'); } catch (e2) {}
+        return;
+      } else {
+        // 旧版本升级（标记 != 内嵌）或 localStorage 丢失但旧 SW 仍在接管：清理旧缓存 + 重载
+        purgeAndReload(APP_VER);
+        return;
+      }
     } catch (e) {}
 
     // 死锁兜底：标记 == 内嵌版本时旧逻辑直接 return，永远不知道线上已更新。
@@ -1392,7 +1407,7 @@
     s.style.display = 'none';
     setTimeout(function () { if (s.parentNode) s.parentNode.removeChild(s); }, 0);
   };
-  setTimeout(window.__hideSkeleton, 5000); // 脚本异常时的兜底，避免永久骨架
+  setTimeout(window.__hideSkeleton, 15000); // 脚本异常/慢网兜底，避免骨架过早隐藏出现白屏
 </script>
 
 
@@ -6744,7 +6759,7 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       try { localStorage.removeItem('__app_ver'); } catch (e) {}
     } catch (e) {}
     var u = new URL(location.href);
-    u.searchParams.set('_v', 'v358');
+    u.searchParams.set('_v', 'v359');
     var target = u.toString();
     var done = false;
     function go() { if (done) return; done = true; location.replace(target); }
@@ -7334,7 +7349,6 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
   async function loadGrades() {
     try {
       const data = await apiGET('/api/grades');
-      if (window.__hideSkeleton) window.__hideSkeleton();
       const grid = document.getElementById('grade-grid');
       grid.innerHTML = '';
       // 年级图标
@@ -7361,6 +7375,8 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
         btn.onclick = () => openGrade(grade);
         grid.appendChild(btn);
       }
+      // 年级卡渲染完成后再撤骨架，避免中间空帧
+      if (window.__hideSkeleton) window.__hideSkeleton();
     } catch (e) {
       // 后端未启动，尝试本地静态数据
       if (window.__hideSkeleton) window.__hideSkeleton();
@@ -14631,6 +14647,10 @@ function esc(s) { return String(s).replace(/'/g, "\\'"); }
       navigator.serviceWorker.addEventListener('message', function (e) {
         if (e && e.data && e.data.type === 'app-reload') {
           try {
+            // 当前页面版本已等于通知版本（首次安装/同版本）→ 无需重载
+            var _vm = document.querySelector('meta[name="app-version"]');
+            var _curVer = (_vm && _vm.getAttribute('content')) || '';
+            if (_curVer && e.data.version && _curVer === e.data.version) return;
             var u = new URL(location.href);
             u.searchParams.set('_v', e.data.version || Date.now());
             if (!u.searchParams.has('sharecode')) u.searchParams.set('sharecode', 'ECJMTYB3H4');

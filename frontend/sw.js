@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v358';
+const CACHE = 'english-app-v359';
 const ASSETS = [
   './',
   './index.html',
@@ -7,15 +7,8 @@ const ASSETS = [
   './points-shop.js',
   './manifest.json',
   './share.html',
-  './share-cover.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './data/words.json',
-  './data/textbook.json',
-  './data/ket.json',
-  './data/phonics.json',
-  './data/toefl.json',
-  './data/toefl-plan.json',
   './avatars/avatar_dino.webp',
   './avatars/avatar_garden.webp',
   './avatars/avatar_bakery.webp',
@@ -46,20 +39,27 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    )
-    .then(() => self.clients.claim())
-    .then(() => self.clients.matchAll ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }) : Promise.resolve([]))
-    .then((clients) => Promise.all(clients.map((c) => {
-      try {
-        const u = new URL(c.url);
-        // 版本不同才通知重载，避免同版本反复 reload
-        if (u.searchParams.get('_v') === CACHE.replace('english-app-', '')) return null;
-        return c.postMessage({ type: 'app-reload', version: CACHE.replace('english-app-', '') });
-      } catch (err) { return null; }
-    })))
-    .catch(() => {})
+    caches.keys()
+      .then((keys) => {
+        const oldKeys = keys.filter((k) => k !== CACHE);
+        return Promise.all(oldKeys.map((k) => caches.delete(k))).then(() => oldKeys.length > 0);
+      })
+      .then((hadOld) => self.clients.claim().then(() => hadOld))
+      .then((hadOld) => {
+        // 仅「升级」（存在旧版缓存）才通知已打开页面重载；
+        // 首次安装没有旧页面需要替换，通知会让首次打开再重载一次（白屏主因）。
+        if (!hadOld) return null;
+        return (self.clients.matchAll ? self.clients.matchAll({ type: 'window', includeUncontrolled: true }) : Promise.resolve([]))
+          .then((clients) => Promise.all(clients.map((c) => {
+            try {
+              const u = new URL(c.url);
+              // 版本不同才通知重载，避免同版本反复 reload
+              if (u.searchParams.get('_v') === CACHE.replace('english-app-', '')) return null;
+              return c.postMessage({ type: 'app-reload', version: CACHE.replace('english-app-', '') });
+            } catch (err) { return null; }
+          })));
+      })
+      .catch(() => {})
   );
 });
 

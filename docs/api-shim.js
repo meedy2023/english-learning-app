@@ -9,24 +9,29 @@
   const DATA = { words: [], textbook: {}, ket: {}, phonics: [], toefl: {}, toeflPlan: null };
   let _ready = null;
 
-  // 首屏年级列表固定，独立成一个轻量 Promise：只等 textbook.json（约 230KB），
-  // 不再被 toefl.json(1.1MB)/words.json(434KB) 等全量数据解析拖住，实现首屏秒开。
+  // 首屏年级列表固定 6 个，直接同步返回；textbook.json 改为按需延迟加载（见 gradesReady），
+  // 首屏不再依赖任何网络数据，主脚本执行完立即出年级卡。
   const ALL_GRADES = ["三年级", "四年级", "五年级", "六年级", "七年级", "八年级"];
-  let _gradesReady = fetch("./data/textbook.json")
-    .then((r) => r.json())
-    .then((t) => {
-      DATA.textbook = t || {};
-      const root = DATA.textbook["外研社"] || DATA.textbook;
-      const keys = Object.keys(root).filter((k) => typeof root[k] === "object");
-      return keys.length ? keys : ALL_GRADES.slice();
-    })
-    .catch(() => ALL_GRADES.slice());
+  let _gradesPromise = null;
+  function gradesReady() {
+    if (_gradesPromise) return _gradesPromise;
+    _gradesPromise = fetch("./data/textbook.json")
+      .then((r) => r.json())
+      .then((t) => {
+        DATA.textbook = t || {};
+        const root = DATA.textbook["外研社"] || DATA.textbook;
+        const keys = Object.keys(root).filter((k) => typeof root[k] === "object");
+        return keys.length ? keys : ALL_GRADES.slice();
+      })
+      .catch(() => ALL_GRADES.slice());
+    return _gradesPromise;
+  }
 
   function loadData() {
     if (_ready) return _ready;
     _ready = Promise.all([
       fetch("./data/words.json").then((r) => r.json()),
-      _gradesReady.then(() => DATA.textbook), // 复用首屏已解析的 textbook，避免重复解析
+      gradesReady().then(() => DATA.textbook), // 复用 textbook 解析结果，避免重复解析
       fetch("./data/ket.json").then((r) => r.json()),
       fetch("./data/phonics.json").then((r) => r.json()).catch(() => []),
       fetch("./data/toefl.json").then((r) => r.json()).catch(() => ({})),
@@ -44,7 +49,19 @@
       });
     return _ready;
   }
-  loadData();
+
+  // 首屏优先：脚本加载时不立刻拉全量词库（约 2MB），等页面 load 后的空闲时段再后台预载，
+  // 避免与 HTML / 首屏渲染抢带宽导致白屏。用户提前进入模块时，handleApi 里的
+  // await loadData() 会立即开始加载，功能不受影响。
+  function idlePreload() {
+    if (window.requestIdleCallback) {
+      window.requestIdleCallback(function () { loadData(); }, { timeout: 2000 });
+    } else {
+      setTimeout(function () { loadData(); }, 800);
+    }
+  }
+  if (document.readyState === 'complete') idlePreload();
+  else window.addEventListener('load', idlePreload);
 
   // ---------- 进度存储（localStorage 替代后端内存） ----------
   function progKey(uid) { return "progress_" + uid; }
@@ -320,10 +337,9 @@
     const params = u.searchParams;
     const method = (init && init.method) || "GET";
 
-    // 首屏年级列表：只等轻量 _gradesReady（textbook.json），不阻塞在 toefl/words 全量数据上
+    // 首屏年级列表固定 6 个，同步返回（不 await 任何数据），主脚本执行完即出年级卡
     if (api === "grades") {
-      const grades = await _gradesReady;
-      return json({ grades: grades });
+      return json({ grades: ALL_GRADES.slice() });
     }
 
     await loadData();
