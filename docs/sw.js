@@ -1,8 +1,9 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v359';
+const CACHE = 'english-app-v360';
 const ASSETS = [
   './',
   './index.html',
+  './app.js',
   './api-shim.js',
   './points-shop.js',
   './manifest.json',

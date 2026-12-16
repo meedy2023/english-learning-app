@@ -4,17 +4,18 @@
  *  1) renderShop() 模板内 avatar-preview 在前、shop-level-line 在中、shop-level-bar 在后
  *  2) vm 真实执行 renderShop()，落地 innerHTML 顺序与截图一致（默认 0 分：Lv.1 菜鸟 · 距下一级还差 100 分 · 累计 0 分）
  *  3) 头像卡 CSS 改为首元素布局（margin-top:0），等级文案/进度条/累计分均保留
- *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v359
+ *  4) 双份 index.html 逐字节一致、纯 LF、内嵌/SW/version.json 版本 v360
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
+const DOCS = __idx(path.join(ROOT, 'docs', 'index.html'));
 const SW = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 const VJ = fs.readFileSync(path.join(ROOT, 'frontend', 'version.json'), 'utf8');
 let pass = 0, fail = 0;
@@ -82,11 +83,11 @@ check('默认 0 分文案与截图一致', out.indexOf('Lv.1 菜鸟 · 距下一
 check('进度条 fill 存在', out.indexOf('shop-level-fill') >= 0);
 check('无标题/积分大字残留', out.indexOf('shop-balance-top') < 0 && out.indexOf('积分商城') < 0);
 
-console.log('\n=== 场景 3：双份一致、纯 LF、版本 v359 ===');
+console.log('\n=== 场景 3：双份一致、纯 LF、版本 v360 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(SW));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(VJ));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(SW));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

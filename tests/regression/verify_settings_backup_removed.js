@@ -5,16 +5,17 @@
  *  2) 无 exportAllData()/importAllData() 按钮入口，无「建议定期备份」文案
  *  3) 「关于」分组完整保留（教材版本/应用版本/清除缓存）
  *  4) 底层 exportAllData/importAllData 函数保留（云同步回归 TC-045~048 抽取用）
- *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v359
+ *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v360
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
+const DOCS = __idx(path.join(ROOT, 'docs', 'index.html'));
 const SW = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 const VJ = fs.readFileSync(path.join(ROOT, 'frontend', 'version.json'), 'utf8');
 let pass = 0, fail = 0;
@@ -54,11 +55,11 @@ check('保留 function _syncKeys', HTML.indexOf('function _syncKeys') >= 0);
 check('保留 function exportAllData', HTML.indexOf('function exportAllData') >= 0);
 check('保留 function importAllData', HTML.indexOf('function importAllData') >= 0);
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v359 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v360 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(SW));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(VJ));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(SW));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

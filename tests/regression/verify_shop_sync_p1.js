@@ -18,7 +18,7 @@ var path = require('path');
 var vm = require('vm');
 
 var HTML = path.join(__dirname, '..', '..', 'frontend', 'index.html');
-var html = fs.readFileSync(HTML, 'utf8');
+var html = fs.readFileSync(HTML, 'utf8') + fs.readFileSync(HTML.replace(/index\.html$/, 'app.js'), 'utf8');
 
 function extract(text, startMarker, endMarker) {
   var s = text.indexOf(startMarker);

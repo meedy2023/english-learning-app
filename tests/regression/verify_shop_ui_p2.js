@@ -15,9 +15,10 @@
 var fs = require('fs');
 var path = require('path');
 var vm = require('vm');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 var ROOT = path.join(__dirname, '..', '..');
-var html = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
+var html = __idx(path.join(ROOT, 'frontend', 'index.html'));
 var sw = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 
 var passed = 0;
@@ -29,7 +30,7 @@ function check(name, cond, detail) {
 
 console.log('=== 1. 静态挂载点 ===');
 check('独立视图 view-shop 存在', html.indexOf('id="view-shop"') >= 0);
-check('points-shop.js 被页面加载', html.indexOf('<script src="points-shop.js"></script>') >= 0);
+check('points-shop.js 被页面加载', /<script\s+defer\s+src="points-shop\.js"><\/script>/.test(html));
 check('积分详情有“逛商城”入口', html.indexOf('🏆 逛商城') >= 0);
 check('积分详情有可用余额行', html.indexOf('可用余额') >= 0);
 check('首页模块卡有商城入口', html.indexOf("openShop('home')") >= 0);

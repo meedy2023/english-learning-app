@@ -7,9 +7,10 @@
 'use strict';
 var fs = require('fs');
 var path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 var ROOT = path.join(__dirname, '..', '..');
-var html = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
+var html = __idx(path.join(ROOT, 'frontend', 'index.html'));
 var sw = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 
 var passed = 0, failed = 0;
@@ -80,9 +81,9 @@ check(html.indexOf('color:#6c63ff;font-weight:700;font-size:18px">进入 →') >
   '首页商城卡进入箭头用应用紫');
 
 console.log('\n=== 6. 版本与双份一致 ===');
-check(/english-app-v359/.test(sw), 'SW 已升 v359');
-check(html.indexOf('<meta name="app-version" content="v359">') >= 0, '内嵌版本 v359');
-check(fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8') === html, '双份 index.html 一致');
+check(/english-app-v360/.test(sw), 'SW 已升 v360');
+check(html.indexOf('<meta name="app-version" content="v360">') >= 0, '内嵌版本 v360');
+check(__idx(path.join(ROOT, 'docs', 'index.html')) === html, '双份 index.html 一致');
 check(fs.readFileSync(path.join(ROOT, 'docs', 'sw.js'), 'utf8') === sw, '双份 sw.js 一致');
 check(html.indexOf('\r') < 0 && sw.indexOf('\r') < 0, '双份纯 LF');
 

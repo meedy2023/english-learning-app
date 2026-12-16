@@ -4,17 +4,18 @@
  *  1) renderShop() 内不再渲染 shop-balance-top/title/num、标题文字与 `${state.balance} 分`
  *  2) 保留等级进度、进度条与「我的形象」预览（renderAvatarHtml）
  *  3) 顶栏标题与积分徽章不受影响（用户只要求去掉余额卡内这两处）
- *  4) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v359
+ *  4) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v360
  * 真实 vm 执行余额条渲染由 verify_shop_ui_p2.js 的断言覆盖。
  * 无 CDP / 无网络 / 无本地存储依赖。
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
+const DOCS = __idx(path.join(ROOT, 'docs', 'index.html'));
 const SW = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 const VJ = fs.readFileSync(path.join(ROOT, 'frontend', 'version.json'), 'utf8');
 let pass = 0, fail = 0;
@@ -47,11 +48,11 @@ check('顶栏视图标题仍为「🏆 积分商城」', /shop:\s*"🏆 积分�
 check('顶栏积分徽章仍在', HTML.indexOf('id="points-badge"') >= 0 || HTML.indexOf('🏆 ') >= 0);
 check('updatePointsDisplay 仍存在', HTML.indexOf('function updatePointsDisplay') >= 0);
 
-console.log('\n=== 场景 4：双份一致、纯 LF、版本 v359 ===');
+console.log('\n=== 场景 4：双份一致、纯 LF、版本 v360 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(SW));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(VJ));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(SW));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

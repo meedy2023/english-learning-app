@@ -7,19 +7,20 @@
  *   - 目录新增 4 款女孩头像（girl 系，stage 1-4），共 20 款、五系齐全
  *   - 女孩 id 价格/等级基线、art 字段、audience=girl
  *   - index.html 含女孩 SHOP_SERIES 配色、筛选页签、SW 预缓存 4 张
- *   - 双份一致、纯 LF、版本 v359
+ *   - 双份一致、纯 LF、版本 v360
  */
 'use strict';
 
 var fs = require('fs');
 var path = require('path');
 var vm = require('vm');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 var ROOT = path.join(__dirname, '..', '..');
 var FRONT = path.join(ROOT, 'frontend');
 var DOCS = path.join(ROOT, 'docs');
-var html = fs.readFileSync(path.join(FRONT, 'index.html'), 'utf8');
-var htmlDoc = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
+var html = __idx(path.join(FRONT, 'index.html'));
+var htmlDoc = __idx(path.join(DOCS, 'index.html'));
 var shopSrc = fs.readFileSync(path.join(FRONT, 'points-shop.js'), 'utf8');
 var shopDoc = fs.readFileSync(path.join(DOCS, 'points-shop.js'), 'utf8');
 var sw = fs.readFileSync(path.join(FRONT, 'sw.js'), 'utf8');
@@ -74,9 +75,9 @@ check('index.html 双份逐字节一致', html === htmlDoc);
 check('points-shop.js 双份逐字节一致', shopSrc === shopDoc);
 check('index.html 纯 LF', !/\r\n/.test(html));
 check('points-shop.js 纯 LF', !/\r\n/.test(shopSrc));
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(html));
-check('SW 缓存版本 v359', /english-app-v359/.test(sw));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(vj));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(html));
+check('SW 缓存版本 v360', /english-app-v360/.test(sw));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(vj));
 
 console.log('\n结果：' + passed + ' PASS, ' + failed + ' FAIL');
 if (failed > 0) process.exit(1);

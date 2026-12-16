@@ -5,16 +5,17 @@
  *  2) exportPoints / importPoints 函数定义已移除
  *  3) 设置页「💾 数据备份」UI 与 exportAllData / importAllData 按钮已移除；底层函数保留供同步回归抽取
  *  4) 首次访问提示文案不再引导「导出备份」
- *  5) 双份逐字节一致、纯 LF、版本 v359
+ *  5) 双份逐字节一致、纯 LF、版本 v360
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
+const DOCS = __idx(path.join(ROOT, 'docs', 'index.html'));
 let pass = 0, fail = 0;
 function check(name, cond) {
   if (cond) { pass++; console.log('  PASS ' + name); }
@@ -57,8 +58,8 @@ check('首次提示不再出现「导出备份」', HTML.indexOf('查看详情�
 
 console.log('\n=== 场景 6：双份一致与版本 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');

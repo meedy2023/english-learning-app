@@ -6,17 +6,18 @@
  *   3. sw.js：首次安装（无旧缓存）activate 不发 app-reload；升级（有旧缓存）才通知重载
  *   4. 页面收到 app-reload 时若版本已一致则不重载（防首次打开被通知再刷一遍）
  *   5. SW 预缓存清单瘦身：不再预缓存 2MB 数据 JSON 与 share-cover.png
- *   6. 双份一致 / 纯 LF / 版本 v359
+ *   6. 双份一致 / 纯 LF / 版本 v360
  */
 const fs = require('fs');
 const vm = require('vm');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 let pass = 0, fail = 0;
 function check(name, cond) {
   if (cond) { pass++; console.log('  [PASS]', name); }
   else { fail++; console.log('  [FAIL]', name); }
 }
-const html = fs.readFileSync('frontend/index.html', 'utf8');
+const html = __idx('frontend/index.html');
 const swjs = fs.readFileSync('frontend/sw.js', 'utf8');
 const shim = fs.readFileSync('docs/api-shim.js', 'utf8');
 
@@ -104,9 +105,9 @@ function runSwTests() {
     check('SW 不再预缓存 share-cover.png（326KB）', swjs.indexOf('./share-cover.png') < 0);
     check('SW 仍预缓存核心壳与头像', ['./index.html', './api-shim.js', './points-shop.js', './data/textbook.json'.replace('data/textbook.json', 'icons/icon-192.png'), './avatars/avatar_dino.webp'].every(p => swjs.indexOf("'" + p + "'") >= 0));
     check('页面 app-reload 监听带同版本守卫', /_curVer && e\.data\.version && _curVer === e\.data\.version/.test(html));
-    check('内嵌版本 v359', /name="app-version" content="v359"/.test(html));
-    check('SW 缓存版本 v359', /english-app-v359/.test(swjs));
-    check('version.json v359', /"version"\s*:\s*"v359"/.test(fs.readFileSync('docs/version.json', 'utf8')));
+    check('内嵌版本 v360', /name="app-version" content="v360"/.test(html));
+    check('SW 缓存版本 v360', /english-app-v360/.test(swjs));
+    check('version.json v360', /"version"\s*:\s*"v360"/.test(fs.readFileSync('docs/version.json', 'utf8')));
     check('双份 index/sw/version 一致', ['index.html', 'sw.js', 'version.json'].every(f => fs.readFileSync('frontend/' + f, 'utf8') === fs.readFileSync('docs/' + f, 'utf8')));
     check('全部文件纯 LF', ['frontend/index.html', 'docs/index.html', 'frontend/sw.js', 'docs/sw.js', 'docs/api-shim.js', 'publish/api-shim.js'].every(f => !fs.readFileSync(f).includes(Buffer.from('\r\n'))));
 

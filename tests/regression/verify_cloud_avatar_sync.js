@@ -4,16 +4,17 @@
  *  1) doApply 调 applyRemote 后调用 updateTopAvatar（云端装备落地即刷新顶栏头像）
  *  2) doApply 仍调用 updatePointsDisplay / writeMeta / updateSyncStatus（不破坏原行为）
  *  3) shopEquip 装备成功后立即 CloudSync.syncNow(true)（换设备/刷新不被云端旧数据覆盖）
- *  4) 静态一致性：双份一致、纯 LF、版本 v359
+ *  4) 静态一致性：双份一致、纯 LF、版本 v360
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
 let pass = 0, fail = 0;
 function check(name, cond) {
   if (cond) { pass++; console.log('  PASS ' + name); }
@@ -62,9 +63,9 @@ check('shopEquip 装备成功后调用 CloudSync.syncNow(true)', /CloudSync\.syn
 check('syncNow 用 try/catch 包裹避免云组件异常影响装备', /try\s*\{[^}]*syncNow[\s\S]*\}\s*catch/.test(eqSrc));
 
 console.log('\n=== 场景 3：静态一致性 ===');
-check('index 双份一致', fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8') === fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8'));
-check('内嵌版本 v359', /app-version" content="v359"/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
+check('index 双份一致', __idx(path.join(ROOT, 'frontend', 'index.html')) === __idx(path.join(ROOT, 'docs', 'index.html')));
+check('内嵌版本 v360', /app-version" content="v360"/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8')));
 check('全部文件纯 LF', ['frontend/index.html', 'docs/index.html', 'frontend/sw.js', 'docs/sw.js', 'frontend/version.json', 'docs/version.json']
   .every(function (f) { return !fs.readFileSync(path.join(ROOT, f)).includes(Buffer.from('\r\n')); }));
 

@@ -5,20 +5,21 @@
  *   2. points-shop.js 真实加载后，20 款商品 art 字段全部指向 avatars/<id>.webp
  *   3. avatarArtHtml / renderAvatarHtml 真实执行，渲染 <img class="art-img"> 且保留 glyph 兜底
  *   4. sw.js ASSETS 预缓存全部 16 张头像；index.html 顶栏/商城插画化路径存在
- *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v359
+ *   5. 双份 index.html / points-shop.js / sw.js / version.json 一致、纯 LF、版本 v360
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
 'use strict';
 const fs = require('fs');
 const vm = require('vm');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
 const FRONT = path.join(ROOT, 'frontend');
 const DOCS = path.join(ROOT, 'docs');
 const REG = path.join(ROOT, 'tests', 'regression');
-const HTML = fs.readFileSync(path.join(FRONT, 'index.html'), 'utf8');
-const HTML_DOC = fs.readFileSync(path.join(DOCS, 'index.html'), 'utf8');
+const HTML = __idx(path.join(FRONT, 'index.html'));
+const HTML_DOC = __idx(path.join(DOCS, 'index.html'));
 const SHOP_SRC = fs.readFileSync(path.join(FRONT, 'points-shop.js'), 'utf8');
 const SHOP_DOC = fs.readFileSync(path.join(DOCS, 'points-shop.js'), 'utf8');
 const SW = fs.readFileSync(path.join(FRONT, 'sw.js'), 'utf8');
@@ -131,14 +132,14 @@ IDS.forEach(function (id) {
 check('顶栏头像读取 art 字段', HTML.indexOf("const art = item.art ||") >= 0);
 check('顶栏头像使用 backgroundImage', /btn\.style\.backgroundImage = 'url\("' \+ art \+ '"\)'/.test(HTML));
 
-console.log('\n=== 场景 5：双份一致、纯 LF、版本 v359 ===');
+console.log('\n=== 场景 5：双份一致、纯 LF、版本 v360 ===');
 check('frontend/docs index.html 逐字节一致', HTML === HTML_DOC);
 check('frontend/docs points-shop.js 逐字节一致', SHOP_SRC === SHOP_DOC);
 check('index.html 纯 LF', HTML.indexOf('\r') < 0);
 check('points-shop.js 纯 LF', SHOP_SRC.indexOf('\r') < 0);
-check('内嵌 app-version v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(SW));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(VJ));
+check('内嵌 app-version v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(SW));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====\n');
 process.exit(fail === 0 ? 0 : 1);

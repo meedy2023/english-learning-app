@@ -5,16 +5,17 @@
  *  2) openLogin() 保留 switchView('login') 当前页切换与 CloudSync.render()
  *  3) 保留 autologin URL 参数自动开登录页（历史入口兼容）
  *  4) 登录页「前往云同步入口」仍为 user 主动链接（target=_blank），非自动
- *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v359
+ *  5) 双份逐字节一致、纯 LF、内嵌/SW/version.json 版本 v360
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+function __idx(p) { return fs.readFileSync(p, 'utf8') + fs.readFileSync(String(p).replace(/index\.html$/, 'app.js'), 'utf8') + '</script>'; }
 
 const ROOT = path.join(__dirname, '..', '..');
-const HTML = fs.readFileSync(path.join(ROOT, 'frontend', 'index.html'), 'utf8');
-const DOCS = fs.readFileSync(path.join(ROOT, 'docs', 'index.html'), 'utf8');
+const HTML = __idx(path.join(ROOT, 'frontend', 'index.html'));
+const DOCS = __idx(path.join(ROOT, 'docs', 'index.html'));
 const SW = fs.readFileSync(path.join(ROOT, 'frontend', 'sw.js'), 'utf8');
 const VJ = fs.readFileSync(path.join(ROOT, 'frontend', 'version.json'), 'utf8');
 let pass = 0, fail = 0;
@@ -47,11 +48,11 @@ check('保留 autologin URL 参数自动开登录页入口', HTML.indexOf('autoO
 check('登录页保留「前往云同步入口」用户主动链接', HTML.indexOf('前往云同步入口') >= 0);
 check('该链接 target=_blank 由用户主动点击', HTML.indexOf('target="_blank" rel="noopener"') >= 0);
 
-console.log('\n=== 场景 4：双份一致、纯 LF、版本 v359 ===');
+console.log('\n=== 场景 4：双份一致、纯 LF、版本 v360 ===');
 check('frontend 与 docs index.html 逐字节一致', HTML === DOCS);
-check('内嵌版本 v359', /<meta name="app-version" content="v359">/.test(HTML));
-check('SW 缓存版本 v359', /english-app-v359/.test(SW));
-check('version.json 版本 v359', /"version"\s*:\s*"v359"/.test(VJ));
+check('内嵌版本 v360', /<meta name="app-version" content="v360">/.test(HTML));
+check('SW 缓存版本 v360', /english-app-v360/.test(SW));
+check('version.json 版本 v360', /"version"\s*:\s*"v360"/.test(VJ));
 check('双份均为纯 LF', HTML.indexOf('\r') < 0 && DOCS.indexOf('\r') < 0);
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
