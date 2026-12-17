@@ -3,7 +3,7 @@
 """TC-068：五系头像内部色系统一（BUG-AVATAR-004）。
 
 读取 frontend/avatars 与 docs/avatars 的真实 WebP，采样每张图左上角背景色，
-按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v363。
+按 HSV 色相判断同系列 4 款是否落在同一色系区间，并校验双份资源一致与 v364。
 纯文件校验，无 CDP / 服务依赖。
 """
 import colorsys
@@ -92,9 +92,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v363", '<meta name="app-version" content="v363">' in html)
-check("SW 缓存版本 v363", "english-app-v363" in sw)
-check("version.json 版本 v363", '"version":"v363"' in vj)
+check("内嵌版本 v364", '<meta name="app-version" content="v364">' in html)
+check("SW 缓存版本 v364", "english-app-v364" in sw)
+check("version.json 版本 v364", '"version":"v364"' in vj)
 for aid in sum([ids for ids, _ in SERIES.values()], []):
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

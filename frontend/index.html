@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <!-- Version: 20261217-v363 - SW导航硬超时+内联兜底壳：修复iOS冷启动清缓存/冻结SW导致的永久白屏 -->
+  <!-- Version: 20261217-v364 - SW导航硬超时+内联兜底壳：修复iOS冷启动清缓存/冻结SW导致的永久白屏 -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -13,7 +13,7 @@
   <link rel="preload" href="points-shop.js" as="script">
   <link rel="preload" href="app.min.js" as="script">
   <!-- 应用版本内嵌：设置页直接读它，不再 fetch sw.js（裸请求在官方站点返回 403，带 sharecode 又可能被旧 SW 缓存命中，导致一直显示旧版本号）。 -->
-  <meta name="app-version" content="v363">
+  <meta name="app-version" content="v364">
   <meta name="description" content="外研社英语三～八年级，1756 个单词、74 个单元。发音、测验、消消乐、拼写闯关，打开就能学，免费无需登录。">
   <meta property="og:type" content="website">
   <meta property="og:title" content="英语学习小助手 · 小学英语单词闯关">
@@ -561,7 +561,7 @@
     } catch (e) {}
 
     var meta = document.querySelector('meta[name="app-version"]');
-    var APP_VER = (meta && meta.getAttribute('content')) || 'v363';
+    var APP_VER = (meta && meta.getAttribute('content')) || 'v364';
     var FLAG = '__app_ver';
 
     function purgeAndReload(targetVer) {

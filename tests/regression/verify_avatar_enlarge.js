@@ -7,7 +7,7 @@
  *  4) art-stage 角标同步放大到 22px
  *  5) 点击放大功能保持：onclick=openAvatarPreview、灯箱遮罩/Esc 关闭、兑换/装备入口
  *  6) vm 真实执行 shopCardHtml，确认传入 avatarArtHtml 的尺寸为 72
- *  7) 双份一致、纯 LF、版本 v363
+ *  7) 双份一致、纯 LF、版本 v364
  * 无 CDP / 无网络 / 无本地绝对路径依赖。
  */
 'use strict';
@@ -112,9 +112,9 @@ console.log('\n=== 7. 双份一致与版本 ===');
 check('frontend/docs 双份逐字节一致', FE === DC);
 check('frontend/index.html 纯 LF', !/\r\n/.test(FE));
 check('docs/index.html 纯 LF', !/\r\n/.test(DC));
-check('内嵌 app-version v363', /<meta name="app-version" content="v363">/.test(FE));
-check('SW 缓存版本 v363', /english-app-v363/.test(SW));
-check('version.json 版本 v363', /"version"\s*:\s*"v363"/.test(VJ));
+check('内嵌 app-version v364', /<meta name="app-version" content="v364">/.test(FE));
+check('SW 缓存版本 v364', /english-app-v364/.test(SW));
+check('version.json 版本 v364', /"version"\s*:\s*"v364"/.test(VJ));
 
 console.log('\n==== 结果：' + pass + ' PASS / ' + fail + ' FAIL ====');
 process.exit(fail ? 1 : 0);

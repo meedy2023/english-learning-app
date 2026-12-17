@@ -28,7 +28,7 @@ function check(name, cond, detail) {
 }
 
 console.log('=== A. 静态守卫 ===');
-check('SW 缓存版本 v363', /const CACHE = 'english-app-v363';/.test(SW));
+check('SW 缓存版本 v364', /const CACHE = 'english-app-v364';/.test(SW));
 check('存在导航硬超时常量 NAV_TIMEOUT_MS', /const NAV_TIMEOUT_MS = \d+;/.test(SW));
 check('存在超时信号 NAV_DEADLINE', /const NAV_DEADLINE = Symbol/.test(SW));
 check('存在 firstValid 竞速助手', /function firstValid\(promises, timer\)/.test(SW));

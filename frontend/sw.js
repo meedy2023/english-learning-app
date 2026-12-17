@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v363';
+const CACHE = 'english-app-v364';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,8 @@ const ASSETS = [
 // 若只剩一个永不 settle 的 Promise（fetch / e.preloadResponse），respondWith()
 // 就永远不交出 HTML，浏览器只会显示系统白色启动图，页面代码根本没有机会执行。
 // 修复原则：导航请求必须「硬超时竞速 + 内联兜底壳」，任何情况下都在有限时间内交出 HTML。
-const NAV_TIMEOUT_MS = 2500; // 导航响应硬上限（含缓存查询与网络）
+const NAV_TIMEOUT_MS = 2500;  // 网络阶段硬上限：iOS 冷启动慢网需留足时间拿到真实 HTML
+const CACHE_TIMEOUT_MS = 800; // 缓存查询硬上限：冷设备 Cache Storage 可能极慢或冻结，短超时即转入网络
 const NAV_DEADLINE = Symbol('nav-deadline');
 
 function deadline(ms) {
@@ -126,27 +127,28 @@ function backgroundRefresh(request) {
   } catch (e) {}
 }
 
-// 导航请求解析：所有 Promise 都参与硬超时竞速，绝不让 respondWith 无期限挂起。
+// 导航请求解析：分两阶段、各自独立硬超时，绝不让 respondWith 无期限挂起。
+// BUG-PERF-008：两阶段若共用同一 timer，iOS 冷启动时 caches.match() 变慢会吃掉
+// 整个 2.5s 预算，网络阶段几乎立刻超时 → 真实 HTML 永远返回不了，只能出兜底壳
+// （表现为「白屏后一直出不来内容 / 只看到重试页」）。因此缓存用短超时、网络用全新超时。
 async function resolveNavigation(request, event) {
-  const timer = deadline(NAV_TIMEOUT_MS);
-
   // 1) 缓存命中：命中即返回，网络后台刷新（stale-while-revalidate）
-  //    caches.match 本身也可能被冻结/抛错/挂起，因此同样放进竞速。
+  //    缓存查询单独限时 800ms；超时/挂起视作未命中，立即转入网络，不消耗网络预算。
   let cached = null;
   try {
     cached = await Promise.race([
       caches.match(request, { ignoreSearch: true }).catch(() => null),
-      timer,
+      deadline(CACHE_TIMEOUT_MS),
     ]);
   } catch (e) { cached = null; }
-  if (cached === NAV_DEADLINE) return inlineShell();
-  if (isResponse(cached)) {
+  if (isResponse(cached) && cached.ok) {
     backgroundRefresh(request);
     return cached;
   }
 
-  // 2) 缓存为空（iOS 清理 Cache Storage 的典型场景）：网络与预载一起竞速。
-  //    不单独依赖 e.preloadResponse；它若挂起会被同一个 timer 兜住。
+  // 2) 缓存未命中（iOS 清理 Cache Storage 的典型场景）：网络与预载一起竞速。
+  //    使用「全新」的 2.5s 计时器，确保慢缓存查询不会挤占网络等待时间。
+  const netTimer = deadline(NAV_TIMEOUT_MS);
   const racers = [
     fetch(request).then((resp) => {
       if (resp && resp.status === 200) {
@@ -155,13 +157,13 @@ async function resolveNavigation(request, event) {
       }
       return resp.ok ? resp : null;
     }).catch(() => null),
-    timer,
+    netTimer,
   ];
   if (event && event.preloadResponse) {
     racers.push(event.preloadResponse.then((resp) => (isResponse(resp) && resp.ok ? resp : null)).catch(() => null));
   }
 
-  const winner = await firstValid(racers, timer);
+  const winner = await firstValid(racers, netTimer);
   if (isResponse(winner) && winner.ok) return winner;
   return inlineShell();
 }
