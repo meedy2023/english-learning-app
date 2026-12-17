@@ -1,5 +1,5 @@
 /* 英语学习小助手 Service Worker */
-const CACHE = 'english-app-v362';
+const CACHE = 'english-app-v363';
 const ASSETS = [
   './',
   './index.html',
@@ -33,6 +33,138 @@ const ASSETS = [
   './avatars/avatar_girl_3.webp',
   './avatars/avatar_girl_4.webp',
 ];
+
+// BUG-PERF-007 · iOS 主屏冷启动致命白屏兜底：
+// iOS 长时间不用会清理 Cache Storage 并冻结 SW。此时 caches.match() 返回空，
+// 若只剩一个永不 settle 的 Promise（fetch / e.preloadResponse），respondWith()
+// 就永远不交出 HTML，浏览器只会显示系统白色启动图，页面代码根本没有机会执行。
+// 修复原则：导航请求必须「硬超时竞速 + 内联兜底壳」，任何情况下都在有限时间内交出 HTML。
+const NAV_TIMEOUT_MS = 2500; // 导航响应硬上限（含缓存查询与网络）
+const NAV_DEADLINE = Symbol('nav-deadline');
+
+function deadline(ms) {
+  return new Promise((resolve) => setTimeout(() => resolve(NAV_DEADLINE), ms));
+}
+
+function isResponse(v) {
+  return !!(v && typeof v.status === 'number' && typeof v.text === 'function');
+}
+
+// 只接受「有效 Response」或「超时信号」作为竞速终点；
+// null / 非 Response（例如未启用 preload 时 preloadResponse 解析为 null）会被忽略，
+// 避免空值抢先赢得竞速、提前落到兜底壳而丢掉本可成功的网络响应。
+function firstValid(promises, timer) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (v) => { if (!settled) { settled = true; resolve(v); } };
+    promises.forEach((p) => {
+      Promise.resolve(p).then((v) => {
+        if (v === NAV_DEADLINE || (isResponse(v) && v.ok)) finish(v);
+      }).catch(() => {});
+    });
+    timer.then(finish);
+  });
+}
+
+// 完全自包含的兜底壳：内联样式 + 内联脚本，不依赖任何缓存或网络资源。
+// 保证「SW 已交出 HTML」这一步一定成立，用户看到的是可点击的年级卡而非白屏。
+function inlineShell() {
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#6c63ff">
+<title>英语学习小助手</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;background:#f0f4ff;color:#333;min-height:100vh}
+.hd{height:60px;display:flex;align-items:center;padding:0 20px;background:linear-gradient(135deg,#4f9fff,#6c63ff);color:#fff;font-size:19px;font-weight:700;box-shadow:0 2px 12px rgba(79,159,255,.35)}
+.wrap{max-width:480px;margin:0 auto;padding:26px 20px}
+.tip{font-size:14px;color:#6c63ff;font-weight:600;margin:0 0 18px 4px}
+.g{display:flex;align-items:center;gap:14px;background:#fff;border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);font-size:16px;cursor:pointer}
+.g span{width:34px;height:34px;border-radius:10px;flex:0 0 34px;background:linear-gradient(135deg,#4f9fff,#6c63ff);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:17px}
+.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#4f9fff,#6c63ff);color:#fff;font-size:16px;font-weight:700;cursor:pointer;margin-top:18px}
+</style></head><body>
+<div class="hd">📚 英语学习</div>
+<div class="wrap">
+<div class="tip" id="tip">正在重新连接，点年级可直接重试</div>
+<div class="g" onclick="retry()"><span>📖</span>三年级（上）</div>
+<div class="g" onclick="retry()"><span>📗</span>三年级（下）</div>
+<div class="g" onclick="retry()"><span>📘</span>四年级（上）</div>
+<div class="g" onclick="retry()"><span>📙</span>四年级（下）</div>
+<div class="g" onclick="retry()"><span>📕</span>五年级（上）</div>
+<div class="g" onclick="retry()"><span>📔</span>五年级（下）</div>
+<button class="btn" onclick="retry()">🔄 重新加载</button>
+</div>
+<script>
+function retry(){
+  var n=0;try{n=parseInt(sessionStorage.getItem('__navRetry')||'0',10)||0}catch(e){}
+  n++;try{sessionStorage.setItem('__navRetry',String(n))}catch(e){}
+  if(n>=2){
+    try{navigator.serviceWorker&&navigator.serviceWorker.getRegistrations&&navigator.serviceWorker.getRegistrations().then(function(rs){rs.forEach(function(r){r.unregister()})}).catch(function(){})}catch(e){}
+    try{caches.keys&&caches.keys().then(function(ks){ks.filter(function(k){return k.indexOf('english-app-')===0}).forEach(function(k){caches.delete(k)})}).catch(function(){})}catch(e){}
+  }
+  try{document.getElementById('tip').textContent='正在重新加载，请稍候…'}catch(e){}
+  var u=new URL(location.href);u.searchParams.set('_t',Date.now());location.replace(u.toString());
+}
+</script></body></html>`;
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
+function backgroundRefresh(request) {
+  try {
+    fetch(request)
+      .then((resp) => {
+        if (resp && resp.status === 200) {
+          const clone = resp.clone();
+          caches.open(CACHE).then((c) => c.put(request, clone)).catch(() => {});
+        }
+      })
+      .catch(() => {});
+  } catch (e) {}
+}
+
+// 导航请求解析：所有 Promise 都参与硬超时竞速，绝不让 respondWith 无期限挂起。
+async function resolveNavigation(request, event) {
+  const timer = deadline(NAV_TIMEOUT_MS);
+
+  // 1) 缓存命中：命中即返回，网络后台刷新（stale-while-revalidate）
+  //    caches.match 本身也可能被冻结/抛错/挂起，因此同样放进竞速。
+  let cached = null;
+  try {
+    cached = await Promise.race([
+      caches.match(request, { ignoreSearch: true }).catch(() => null),
+      timer,
+    ]);
+  } catch (e) { cached = null; }
+  if (cached === NAV_DEADLINE) return inlineShell();
+  if (isResponse(cached)) {
+    backgroundRefresh(request);
+    return cached;
+  }
+
+  // 2) 缓存为空（iOS 清理 Cache Storage 的典型场景）：网络与预载一起竞速。
+  //    不单独依赖 e.preloadResponse；它若挂起会被同一个 timer 兜住。
+  const racers = [
+    fetch(request).then((resp) => {
+      if (resp && resp.status === 200) {
+        const clone = resp.clone();
+        caches.open(CACHE).then((c) => c.put(request, clone)).catch(() => {});
+      }
+      return resp.ok ? resp : null;
+    }).catch(() => null),
+    timer,
+  ];
+  if (event && event.preloadResponse) {
+    racers.push(event.preloadResponse.then((resp) => (isResponse(resp) && resp.ok ? resp : null)).catch(() => null));
+  }
+
+  const winner = await firstValid(racers, timer);
+  if (isResponse(winner) && winner.ok) return winner;
+  return inlineShell();
+}
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -95,23 +227,10 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (isHtml) {
-    // HTML：缓存优先 + 后台刷新（stale-while-revalidate）
-    // 弱网/移动网络下直接从本地缓存秒开，不再每次等网络往返；后台拉新版更新缓存。
-    // 若线上已发新版，页面内 version.json 探针会触发清理重载，旧缓存不会长期滞留。
-    e.respondWith(
-      caches.match(e.request, { ignoreSearch: true }).then((cached) => {
-        const network = fetch(e.request)
-          .then((resp) => {
-            if (resp && resp.status === 200) {
-              const clone = resp.clone();
-              caches.open(CACHE).then((c) => c.put(e.request, clone));
-            }
-            return resp;
-          })
-          .catch(() => cached);
-        return cached || network;
-      })
-    );
+    // BUG-PERF-007：导航响应必须有限时间内落地。
+    // resolveNavigation 内部把「缓存查询 / 网络 / preloadResponse」全部与硬超时竞速，
+    // 任一环节挂起或失败都会回落到内联兜底壳，respondWith 永远不会无期限挂起。
+    e.respondWith(resolveNavigation(e.request, e));
     return;
   }
 

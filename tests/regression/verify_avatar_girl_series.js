@@ -7,7 +7,7 @@
  *   - 目录新增 4 款女孩头像（girl 系，stage 1-4），共 20 款、五系齐全
  *   - 女孩 id 价格/等级基线、art 字段、audience=girl
  *   - index.html 含女孩 SHOP_SERIES 配色、筛选页签、SW 预缓存 4 张
- *   - 双份一致、纯 LF、版本 v362
+ *   - 双份一致、纯 LF、版本 v363
  */
 'use strict';
 
@@ -75,9 +75,9 @@ check('index.html 双份逐字节一致', html === htmlDoc);
 check('points-shop.js 双份逐字节一致', shopSrc === shopDoc);
 check('index.html 纯 LF', !/\r\n/.test(html));
 check('points-shop.js 纯 LF', !/\r\n/.test(shopSrc));
-check('内嵌版本 v362', /<meta name="app-version" content="v362">/.test(html));
-check('SW 缓存版本 v362', /english-app-v362/.test(sw));
-check('version.json 版本 v362', /"version"\s*:\s*"v362"/.test(vj));
+check('内嵌版本 v363', /<meta name="app-version" content="v363">/.test(html));
+check('SW 缓存版本 v363', /english-app-v363/.test(sw));
+check('version.json 版本 v363', /"version"\s*:\s*"v363"/.test(vj));
 
 console.log('\n结果：' + passed + ' PASS, ' + failed + ' FAIL');
 if (failed > 0) process.exit(1);

@@ -1,12 +1,12 @@
 /*
  * TC-053 / TC-079：清缓存后仍显示旧页面自愈（BUG-CACHE-001）+ 首次进入不二次重载
  * 抽取 frontend/index.html 里真实的强制刷新脚本 + SW 注册脚本，最小 DOM/BOM 桩执行，验证：
- *   1a. 首次进入（无标记、无旧 SW 接管）：不注销、不清缓存、不重载，直接写标记 v362（修复首次打开白屏）
- *   1b. 旧版升级（标记 v329 != 内嵌 v362）：注销全部 SW、只删 HTML 缓存条目（保留音频）、写标记、带 _v 重载
+ *   1a. 首次进入（无标记、无旧 SW 接管）：不注销、不清缓存、不重载，直接写标记 v363（修复首次打开白屏）
+ *   1b. 旧版升级（标记 v329 != 内嵌 v363）：注销全部 SW、只删 HTML 缓存条目（保留音频）、写标记、带 _v 重载
  *   1c. localStorage 被清但旧 SW 仍在接管（controller 存在）：仍走清理 + 重载
  *   2. 再次进入（标记已写）：直接跳过，不清缓存不重载（避免每次打开都清）
  *   3. SW 注册 URL 带当前查询串（sharecode/_v 透传），解决裸 sw.js 返回 HTML 的问题
- *   4. 双份文件一致 + SW 版本 v362
+ *   4. 双份文件一致 + SW 版本 v363
  *   5. HTML 含禁缓存 meta
  * 纯 Node 逻辑，无 CDP / 服务依赖。
  */
@@ -45,7 +45,7 @@ function runBuster(opt) {
   };
   const htmlReq = (p) => ({ url: 'https://x.app.workbuddy.host' + p });
   const sandbox = {
-    document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return opt.meta || 'v362'; } } : null; } },
+    document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return opt.meta || 'v363'; } } : null; } },
     localStorage: {
       getItem(k) { return k === '__app_ver' ? state.flag : null; },
       setItem(k, v) { if (k === '__app_ver') state.flag = v; }
@@ -80,7 +80,7 @@ function runBuster(opt) {
     URL: URL,
     URLSearchParams: URLSearchParams,
     sessionStorage: { getItem() { return null; }, setItem() {} },
-    fetch(u) { state.fetched++; state.fetchedUrl = u; return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v362' }); } }); },
+    fetch(u) { state.fetched++; state.fetchedUrl = u; return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v363' }); } }); },
     Promise: Promise,
     setTimeout(fn, ms) { state.timer = { fn, ms }; },
     console: console
@@ -99,19 +99,19 @@ function runBuster(opt) {
     check('首次进入不注销 SW', st.unregistered === 0);
     check('首次进入不触碰缓存', st.cacheKeys === 0);
     check('首次进入不重载（整页只加载一次）', st.replaced.length === 0 && st.timer === null);
-    check('首次进入直接写标记 v362', st.flag === 'v362');
+    check('首次进入直接写标记 v363', st.flag === 'v363');
     check('首次进入不发 version.json 探针', st.fetched === 0);
   }
 
-  console.log('=== 场景 1b：旧版升级（标记 v329 != 内嵌 v362）→ 清理 + 重载 ===');
+  console.log('=== 场景 1b：旧版升级（标记 v329 != 内嵌 v363）→ 清理 + 重载 ===');
   {
     const st = runBuster({ flag: 'v329', controller: false });
     await sleep(40);
     check('注销全部 SW（>=1）', st.unregistered >= 1);
-    check('标记写入 v362', st.flag === 'v362');
+    check('标记写入 v363', st.flag === 'v363');
     check('删除 HTML 缓存条目（index.html + / + 带sharecode根）', st.deletedHtml.length >= 2);
     check('保留音频缓存（未删 mp3）', st.deletedAudio.length === 0);
-    check('重载带 _v=v362 且保留 sharecode', st.replaced.length >= 1 && /_v=v362/.test(st.replaced[0]) && /sharecode=ECJMTYB3H4/.test(st.replaced[0]));
+    check('重载带 _v=v363 且保留 sharecode', st.replaced.length >= 1 && /_v=v363/.test(st.replaced[0]) && /sharecode=ECJMTYB3H4/.test(st.replaced[0]));
     check('兜底定时器 800ms 存在', st.timer && st.timer.ms === 800);
   }
 
@@ -120,20 +120,20 @@ function runBuster(opt) {
     const st = runBuster({ flag: null, controller: true });
     await sleep(40);
     check('旧 SW 残留时仍清理旧缓存', st.unregistered >= 1 && st.replaced.length >= 1);
-    check('旧 SW 残留时重载带 _v=v362', st.replaced.some(r => /_v=v362/.test(r)));
+    check('旧 SW 残留时重载带 _v=v363', st.replaced.some(r => /_v=v363/.test(r)));
   }
 
   console.log('=== 场景 2：再次进入（标记已写）===');
   {
     const state = { unregistered: 0, deleted: 0, replaced: [] };
     const sb = {
-      localStorage: { getItem(k) { return k === '__app_ver' ? 'v362' : null; }, setItem() { throw new Error('不应重写标记'); } },
-      document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v362'; } } : null; } },
+      localStorage: { getItem(k) { return k === '__app_ver' ? 'v363' : null; }, setItem() { throw new Error('不应重写标记'); } },
+      document: { querySelector(sel) { return sel === 'meta[name="app-version"]' ? { getAttribute() { return 'v363'; } } : null; } },
       navigator: { serviceWorker: { controller: {}, getRegistrations() { state.unregistered++; return Promise.resolve([]); } } },
       caches: { keys() { state.deleted++; return Promise.resolve([]); } },
       URL: URL, URLSearchParams: URLSearchParams, Promise: Promise, setTimeout(fn, ms) {}, console: console,
       sessionStorage: { getItem() { return null; }, setItem() {} },
-      fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v362' }); } }); }
+      fetch() { return Promise.resolve({ ok: true, json() { return Promise.resolve({ version: 'v363' }); } }); }
     };
     sb.location = { href: 'https://x/?sharecode=X', search: '?sharecode=X', replace(t) { state.replaced.push(t); } };
     sb.window = sb;
@@ -149,7 +149,7 @@ function runBuster(opt) {
     const st = { urls: [] };
     const sb = {
       navigator: { serviceWorker: { register(u) { st.urls.push(u); return Promise.resolve({ update: () => Promise.resolve() }); } } },
-      location: { search: '?sharecode=ECJMTYB3H4&_v=v362', href: 'https://x/?sharecode=ECJMTYB3H4', replace() {} },
+      location: { search: '?sharecode=ECJMTYB3H4&_v=v363', href: 'https://x/?sharecode=ECJMTYB3H4', replace() {} },
       URLSearchParams: URLSearchParams, URL: URL,
       addEventListener(ev, fn) { if (ev === 'load') sb.__load = fn; },
       console: { warn() {} }, Promise: Promise
@@ -157,13 +157,13 @@ function runBuster(opt) {
     sb.window = sb;
     vm.runInContext(swSrc, vm.createContext(sb));
     sb.__load();
-    check('SW URL 带 sharecode + _v', st.urls.length === 1 && /sw\.js\?sharecode=ECJMTYB3H4&_v=v362/.test(st.urls[0]));
+    check('SW URL 带 sharecode + _v', st.urls.length === 1 && /sw\.js\?sharecode=ECJMTYB3H4&_v=v363/.test(st.urls[0]));
   }
 
   console.log('=== 场景 4：静态一致性 ===');
   check('index 双份一致', __idx('frontend/index.html') === __idx('docs/index.html'));
   check('sw 双份一致', fs.readFileSync('frontend/sw.js', 'utf8') === fs.readFileSync('docs/sw.js', 'utf8'));
-  check('SW 版本 v362', /english-app-v362/.test(fs.readFileSync('frontend/sw.js', 'utf8')));
+  check('SW 版本 v363', /english-app-v363/.test(fs.readFileSync('frontend/sw.js', 'utf8')));
   check('HTML 含禁缓存 meta', /Cache-Control.*no-store/.test(html));
   check('全部文件纯 LF', ['frontend/index.html', 'docs/index.html', 'frontend/sw.js', 'docs/sw.js'].every(f => !fs.readFileSync(f).includes(Buffer.from('\r\n'))));
 

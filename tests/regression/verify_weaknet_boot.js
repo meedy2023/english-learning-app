@@ -1,4 +1,4 @@
-/* TC-081 · v362 弱网首绘白屏治理（BUG-PERF-005）
+/* TC-081 · v363 弱网首绘白屏治理（BUG-PERF-005）
  * 目标：把「开始下载 → 骨架屏首次绘制」所需字节压到最小：
  *   1) index.html 首绘前字节（到骨架标记结束为止）gzip < 6KB，且关键内联 CSS < 2KB
  *   2) head 无渲染阻塞的大 <style>/<script>；大 CSS 外置 styles.css（preload+onload 非阻塞），fflate 外置 defer
@@ -60,10 +60,10 @@ check('index 引用 app.min.js（不再请求 660KB 源码）', /<script defer s
 check('app.min.js 顶层入口名保留（onclick 可用）', ['function loadGrades', 'function openGrade', 'function openLogin', 'function openSettings', 'function switchView'].every(k => appMin.indexOf(k) >= 0));
 
 console.log('=== 4. SW 弱网策略 ===');
-check('SW HTML stale-while-revalidate（缓存优先+后台刷新）', /isHtml[\s\S]*?caches\.match\(e\.request, \{ ignoreSearch: true \}\)[\s\S]*?const network = fetch\(e\.request\)[\s\S]*?return cached \|\| network;/.test(sw));
+check('SW HTML stale-while-revalidate（缓存优先+后台刷新）', /function resolveNavigation/.test(sw) && /function backgroundRefresh/.test(sw) && /caches\.match\(request, \{ ignoreSearch: true \}\)/.test(sw) && /backgroundRefresh\(request\);[\s\S]*?return cached;/.test(sw));
 check('SW 预缓存包含 styles.css/fflate.js/app.min.js', ["'./styles.css'", "'./fflate.js'", "'./app.min.js'"].every(x => sw.indexOf(x) >= 0));
 check('SW 预缓存不含 data JSON / share-cover', !/'\.\/data\//.test(sw) && sw.indexOf('share-cover.png') < 0);
-check('SW 缓存版本 v362', /const CACHE = 'english-app-v362';/.test(sw));
+check('SW 缓存版本 v363', /const CACHE = 'english-app-v363';/.test(sw));
 
 console.log('=== 5. 双份一致 ===');
 for (const f of ['index.html', 'styles.css', 'fflate.js', 'app.min.js', 'app.js', 'sw.js', 'version.json']) {

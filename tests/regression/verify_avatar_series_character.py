@@ -6,7 +6,7 @@
 ① 采样角色脸部区（排除奖章框与装备），以 MAD 校验同系列四款是同一角色；
 ② 采样全图，校验四款两两不同（防止四款被做成一模一样），且普通款与传说款
    必须有可见的等级差异；
-③ 校验双份资源一致、SW 预缓存与版本 v362。
+③ 校验双份资源一致、SW 预缓存与版本 v363。
 纯文件校验，无 CDP / 服务依赖。
 """
 import os
@@ -105,9 +105,9 @@ html = read(os.path.join(FRONT, "index.html"))
 sw = read(os.path.join(FRONT, "sw.js"))
 vj = read(os.path.join(FRONT, "version.json"))
 check("index.html 纯 LF", "\r" not in html)
-check("内嵌版本 v362", '<meta name="app-version" content="v362">' in html)
-check("SW 缓存版本 v362", "english-app-v362" in sw)
-check("version.json 版本 v362", '"version":"v362"' in vj)
+check("内嵌版本 v363", '<meta name="app-version" content="v363">' in html)
+check("SW 缓存版本 v363", "english-app-v363" in sw)
+check("version.json 版本 v363", '"version":"v363"' in vj)
 for aid in ALL_IDS:
     check("SW 预缓存 " + aid, "'./avatars/" + aid + ".webp'" in sw)
 

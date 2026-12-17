@@ -1,4 +1,4 @@
-/* TC-080 · v362 弱网秒开：骨架关键 CSS 内联 + 大 CSS/fflate 外置 + 压缩主脚本 app.min.js + defer + 启动挂起兜底
+/* TC-080 · v363 弱网秒开：骨架关键 CSS 内联 + 大 CSS/fflate 外置 + 压缩主脚本 app.min.js + defer + 启动挂起兜底
  * 校验 frontend/index.html、styles.css、fflate.js、app.js / app.min.js、sw.js 与双份一致性、纯 LF。
  */
 const fs = require('fs');
@@ -82,16 +82,16 @@ console.log('=== 5. 压缩产物一致性（防改源码漏压缩） ===');
 const sha = crypto.createHash('sha1').update(read('frontend/app.js'), 'utf8').digest('hex');
 check('app.min.js 头部 source-sha1 与 app.js 一致', appMin.indexOf('source-sha1=' + sha) >= 0, sha);
 check('app.min.js 含主脚本入口（压缩后顶层函数保留）', appMin.indexOf('function loadGrades') >= 0 && appMin.indexOf('function openGrade') >= 0 && appMin.indexOf('function speakWord') >= 0);
-check('app.js 版本字面量 v362（clearAppCache 的 _v）', app.indexOf("u.searchParams.set('_v', 'v362');") >= 0 && app.indexOf('v360') < 0);
+check('app.js 版本字面量 v363（clearAppCache 的 _v）', app.indexOf("u.searchParams.set('_v', 'v363');") >= 0 && app.indexOf('v360') < 0);
 
-console.log('=== 6. SW 预缓存与版本 v362 ===');
+console.log('=== 6. SW 预缓存与版本 v363 ===');
 check('SW 预缓存 app.min.js', sw.indexOf("'./app.min.js'") >= 0 && sw.indexOf("'./app.js'") < 0);
 check('SW 预缓存 styles.css / fflate.js', sw.indexOf("'./styles.css'") >= 0 && sw.indexOf("'./fflate.js'") >= 0);
-check('SW 缓存版本 v362', /const CACHE = 'english-app-v362';/.test(sw));
-check('SW HTML 缓存优先 + 后台刷新（弱网重复打开秒开）', /isHtml[\s\S]*?caches\.match\(e\.request, \{ ignoreSearch: true \}\)[\s\S]*?return cached \|\| network;/.test(sw));
+check('SW 缓存版本 v363', /const CACHE = 'english-app-v363';/.test(sw));
+check('SW HTML 缓存优先 + 后台刷新（弱网重复打开秒开）', /e\.respondWith\(resolveNavigation\(e\.request, e\)\)/.test(sw) && /function backgroundRefresh/.test(sw) && /caches\.match\(request, \{ ignoreSearch: true \}\)/.test(sw) && /if \(isResponse\(cached\)\) \{[\s\S]*?backgroundRefresh\(request\);[\s\S]*?return cached;/.test(sw));
 check('SW 不预缓存 data JSON 与 share-cover', !/'\.\/data\//.test(sw) && sw.indexOf('share-cover.png') < 0);
-check('index 内嵌版本 v362', html.indexOf('<meta name="app-version" content="v362">') >= 0);
-check('sw/version.json 一致 v362', /"version":"v362"/.test(vj));
+check('index 内嵌版本 v363', html.indexOf('<meta name="app-version" content="v363">') >= 0);
+check('sw/version.json 一致 v363', /"version":"v363"/.test(vj));
 
 console.log('=== 7. 双份同步与 LF ===');
 for (const f of ['index.html', 'styles.css', 'fflate.js', 'app.min.js', 'app.js', 'sw.js', 'version.json']) {
